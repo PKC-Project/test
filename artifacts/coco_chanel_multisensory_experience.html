@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#0A0A0A] text-[#FDFBF7]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chanel: The Aesthetic of Subtraction</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Bodoni Moda for luxury headers, Cormorant Garamond for sub-headers, Inter for clean body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        bodoni: ['Bodoni Moda', 'serif'],
+                        garamond: ['Cormorant Garamond', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        chanel: {
+                            noir: '#0A0A0A',
+                            charcoal: '#181818',
+                            beige: '#EBE5DA',
+                            beigedark: '#C8BEAE',
+                            cream: '#FDFBF7',
+                            gold: '#C5A059',
+                            goldlight: '#E5C989',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styling for Chanel Minimalist Luxury */
+        body {
+            background-color: #0A0A0A;
+            color: #FDFBF7;
+            overflow-x: hidden;
+        }
+
+        /* Gold Foil Border Effects */
+        .chanel-border {
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            transition: all 0.3s ease;
+        }
+        .chanel-border:hover {
+            border-color: rgba(197, 160, 89, 0.8);
+            box-shadow: 0 0 15px rgba(197, 160, 89, 0.15);
+        }
+
+        .chanel-card {
+            background: rgba(24, 24, 24, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(235, 229, 218, 0.15);
+        }
+
+        /* Gold Gradient Text */
+        .gold-text {
+            background: linear-gradient(135deg, #FDFBF7 0%, #C5A059 50%, #E5C989 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0A0A0A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C5A059;
+            border-radius: 2px;
+        }
+
+        /* Subtle pulsing halo for interactive elements */
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.05); }
+        }
+        .pulse-halo {
+            animation: pulse-subtle 3s infinite ease-in-out;
+        }
+
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="h-full w-full font-sans antialiased select-none">
+
+    <!-- Top Navigation Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-chanel-gold/20 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-full border border-chanel-gold flex items-center justify-center font-bodoni text-xs font-bold text-chanel-gold tracking-tighter">
+                CC
+            </div>
+            <div>
+                <h1 class="font-bodoni text-sm md:text-base tracking-[0.25em] text-chanel-cream uppercase font-semibold">C H A N E L</h1>
+                <p class="text-[10px] text-chanel-gold tracking-widest font-garamond uppercase italic">L'Esthétique du Vide • 1920–1930</p>
+            </div>
+        </div>
+
+        <!-- Master Multisensory Audio Control Toolbar -->
+        <div class="flex items-center space-x-3">
+            <button id="audio-toggle-btn" onclick="toggleAudioEngine()" class="px-4 py-2 text-xs font-garamond tracking-widest uppercase border border-chanel-gold/40 hover:border-chanel-gold text-chanel-beige hover:text-chanel-gold transition-all duration-300 flex items-center space-x-2 rounded-sm bg-chanel-noir/60">
+                <i id="audio-icon" class="fa-solid fa-volume-xmark text-chanel-gold"></i>
+                <span id="audio-label">Enable Salon Audio</span>
+            </button>
+            <button id="music-toggle-btn" onclick="toggleSalonMusic()" class="hidden sm:flex px-3 py-2 text-xs font-garamond tracking-widest uppercase border border-white/10 hover:border-chanel-gold text-chanel-beigedark hover:text-chanel-cream transition-all duration-300 items-center space-x-2 rounded-sm">
+                <i id="music-icon" class="fa-solid fa-music text-xs"></i>
+                <span>Parisian Piano</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="pt-24 pb-16 px-4 md:px-12 max-w-7xl mx-auto space-y-16">
+
+        <!-- Hero Introduction Header -->
+        <section class="text-center space-y-4 pt-6 max-w-3xl mx-auto">
+            <span class="text-xs font-garamond text-chanel-gold tracking-[0.3em] uppercase italic">The Counter-Revolution to Art Deco Opulence</span>
+            <h2 class="font-bodoni text-3xl md:text-5xl lg:text-6xl text-chanel-cream tracking-wide font-normal leading-tight">
+                Simplicity is the Keynote of All True Elegance.
+            </h2>
+            <p class="text-xs md:text-sm text-chanel-beigedark font-light leading-relaxed max-w-2xl mx-auto">
+                While the 1920s Art Deco movement adorned skyscrapers and fashion in gilded geometric excess, Gabrielle "Coco" Chanel pioneered modern luxury through <strong class="text-chanel-cream font-medium">subtraction, utility, and understated freedom</strong>.
+            </p>
+            
+            <!-- Interactive Module Nav Tabs -->
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-6">
+                <button onclick="scrollToModule('scent-chamber')" class="px-4 py-2 text-xs font-garamond tracking-wider uppercase border border-chanel-gold/30 hover:border-chanel-gold text-chanel-cream hover:bg-chanel-gold/10 transition">
+                    <i class="fa-solid fa-flask text-chanel-gold mr-1.5"></i> N°5 Scent Chamber
+                </button>
+                <button onclick="scrollToModule('fabric-simulator')" class="px-4 py-2 text-xs font-garamond tracking-wider uppercase border border-chanel-gold/30 hover:border-chanel-gold text-chanel-cream hover:bg-chanel-gold/10 transition">
+                    <i class="fa-solid fa-scroll text-chanel-gold mr-1.5"></i> Tactile Jersey & Tweed
+                </button>
+                <button onclick="scrollToModule('lbd-deconstructor')" class="px-4 py-2 text-xs font-garamond tracking-wider uppercase border border-chanel-gold/30 hover:border-chanel-gold text-chanel-cream hover:bg-chanel-gold/10 transition">
+                    <i class="fa-solid fa-scissors text-chanel-gold mr-1.5"></i> LBD Layer Stripper
+                </button>
+                <button onclick="scrollToModule('pearl-composer')" class="px-4 py-2 text-xs font-garamond tracking-wider uppercase border border-chanel-gold/30 hover:border-chanel-gold text-chanel-cream hover:bg-chanel-gold/10 transition">
+                    <i class="fa-solid fa-circle text-chanel-gold mr-1.5"></i> Sound of Pearls
+                </button>
+                <button onclick="scrollToModule('manifesto-grid')" class="px-4 py-2 text-xs font-garamond tracking-wider uppercase border border-chanel-gold/30 hover:border-chanel-gold text-chanel-cream hover:bg-chanel-gold/10 transition">
+                    <i class="fa-solid fa-scale-balanced text-chanel-gold mr-1.5"></i> Art Deco vs. Chanel
+                </button>
+            </div>
+        </section>
+
+        <!-- MODULE 1: THE SCENT CHAMBER (CHANEL N°5) -->
+        <section id="scent-chamber" class="chanel-card rounded-sm p-6 md:p-10 border border-chanel-gold/20 relative overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Left Details -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="space-y-2">
+                        <span class="text-xs font-garamond text-chanel-gold tracking-[0.25em] uppercase">Module I • Fragrance Architecture (1921)</span>
+                        <h3 class="font-bodoni text-2xl md:text-3xl text-chanel-cream uppercase tracking-wide">The N°5 Scent Chamber</h3>
+                        <p class="text-xs text-chanel-beigedark leading-relaxed">
+                            Breaking away from the elaborate crystal figurines of the era, Chanel designed a stark, laboratory-inspired bottle with clean geometry and sans-serif typography.
+                        </p>
+                    </div>
+
+                    <!-- Interactive Spray Control -->
+                    <div class="p-4 bg-chanel-noir/80 border border-chanel-gold/30 rounded-sm space-y-3">
+                        <label class="text-xs font-garamond text-chanel-gold uppercase tracking-wider block">
+                            Interactive Olfactory Synthesizer
+                        </label>
+                        <p class="text-[11px] text-slate-400">
+                            Press and hold the button below or tap the bottle stopper to spray animated aldehyde particles and synthesize audio note chords.
+                        </p>
+                        <button id="spray-trigger-btn" onmousedown="startSpraying()" onmouseup="stopSpraying()" onmouseleave="stopSpraying()" ontouchstart="startSpraying()" ontouchend="stopSpraying()" class="w-full py-3 bg-chanel-beige text-chanel-noir font-bodoni text-xs uppercase tracking-widest font-bold hover:bg-chanel-gold transition duration-300 shadow-md flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-spray-can"></i>
+                            <span>Press & Hold to Spray N°5</span>
+                        </button>
+                    </div>
+
+                    <!-- Olfactory Pyramid Progress -->
+                    <div class="space-y-3 pt-2">
+                        <h4 class="text-xs font-garamond text-chanel-cream uppercase tracking-wider">Fragrance Note Spectrum</h4>
+                        
+                        <!-- Top Notes -->
+                        <div id="note-top" class="p-2.5 rounded border border-white/10 bg-white/5 transition-all duration-500 opacity-40">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="font-bodoni text-chanel-gold">Top Notes (Aldehydes & Neroli)</span>
+                                <span class="text-[10px] text-slate-400 font-mono">Synthesized Sparkle</span>
+                            </div>
+                            <p class="text-[11px] text-chanel-beigedark mt-1">Synthetic aldehydes offering an unprecedented clean, crisp, metallic radiance.</p>
+                        </div>
+
+                        <!-- Heart Notes -->
+                        <div id="note-heart" class="p-2.5 rounded border border-white/10 bg-white/5 transition-all duration-500 opacity-40">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="font-bodoni text-chanel-gold">Heart Notes (May Rose & Jasmine)</span>
+                                <span class="text-[10px] text-slate-400 font-mono">Grasse Floral</span>
+                            </div>
+                            <p class="text-[11px] text-chanel-beigedark mt-1">Rich, sensual floral bouquet without a single dominant flower note.</p>
+                        </div>
+
+                        <!-- Base Notes -->
+                        <div id="note-base" class="p-2.5 rounded border border-white/10 bg-white/5 transition-all duration-500 opacity-40">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="font-bodoni text-chanel-gold">Base Notes (Bourbon Vetiver & Vanilla)</span>
+                                <span class="text-[10px] text-slate-400 font-mono">Sandalwood Warmth</span>
+                            </div>
+                            <p class="text-[11px] text-chanel-beigedark mt-1">Deep woody warmth providing lasting elegance and subtle intimacy.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Canvas Visualization -->
+                <div class="lg:col-span-7 flex flex-col items-center justify-center relative min-h-[420px] bg-gradient-to-b from-chanel-noir to-[#121212] rounded border border-chanel-gold/20 p-4">
+                    <canvas id="scent-canvas" width="500" height="420" class="w-full max-w-[500px] h-[420px] cursor-pointer"></canvas>
+                    <div class="absolute bottom-3 text-center text-[11px] text-chanel-gold/60 font-garamond italic">
+                        Click on bottle stopper or spray button to trigger particle acoustics
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODULE 2: TACTILE FABRIC SIMULATOR (JERSEY VS TWEED) -->
+        <section id="fabric-simulator" class="chanel-card rounded-sm p-6 md:p-10 border border-chanel-gold/20">
+            <div class="space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-chanel-gold/20 pb-4">
+                    <div>
+                        <span class="text-xs font-garamond text-chanel-gold tracking-[0.25em] uppercase">Module II • Material Innovation</span>
+                        <h3 class="font-bodoni text-2xl md:text-3xl text-chanel-cream uppercase tracking-wide">Tactile Fabric Simulator</h3>
+                    </div>
+
+                    <!-- Fabric Mode Switcher -->
+                    <div class="flex items-center space-x-2 bg-chanel-noir p-1 border border-chanel-gold/30 rounded-sm">
+                        <button id="btn-jersey" onclick="setFabricMode('jersey')" class="px-4 py-1.5 text-xs font-garamond tracking-widest uppercase transition-all duration-300 bg-chanel-gold text-chanel-noir font-bold rounded-sm">
+                            Knitted Jersey (1920)
+                        </button>
+                        <button id="btn-tweed" onclick="setFabricMode('tweed')" class="px-4 py-1.5 text-xs font-garamond tracking-widest uppercase transition-all duration-300 text-chanel-beigedark hover:text-chanel-cream rounded-sm">
+                            Scottish Tweed (1924)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Interactive Fabric Physics Canvas -->
+                    <div class="lg:col-span-8 bg-chanel-noir rounded border border-chanel-gold/20 p-2 relative h-[360px] flex items-center justify-center">
+                        <canvas id="fabric-canvas" class="w-full h-full rounded cursor-grab active:cursor-grabbing"></canvas>
+                        <div class="absolute top-4 left-4 text-xs font-garamond text-chanel-gold/80 bg-black/60 px-3 py-1 border border-chanel-gold/30 rounded">
+                            <i class="fa-solid fa-hand-pointer mr-1"></i> Drag / Touch fabric mesh to test elasticity & drape
+                        </div>
+                    </div>
+
+                    <!-- Fabric Properties & Educational Context -->
+                    <div class="lg:col-span-4 space-y-4">
+                        <div id="fabric-info-box" class="p-5 bg-chanel-noir/90 border border-chanel-gold/30 rounded space-y-3">
+                            <h4 id="fabric-title" class="font-bodoni text-lg text-chanel-gold uppercase">Fluid Knitted Jersey</h4>
+                            <p id="fabric-desc" class="text-xs text-chanel-beigedark leading-relaxed">
+                                Originally reserved strictly for men's undergarments, Chanel adapted jersey into high fashion. Its drape, stretch, and light weight eliminated tight corsetry, granting women physical liberation.
+                            </p>
+                            
+                            <div class="space-y-2 pt-2 border-t border-white/10 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-400">Elasticity Index:</span>
+                                    <span id="fabric-elasticity" class="text-chanel-gold font-mono">High (Fluid)</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-400">Structural Tension:</span>
+                                    <span id="fabric-tension" class="text-chanel-gold font-mono">Low (Unstructured)</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-400">Key Innovation:</span>
+                                    <span id="fabric-innovation" class="text-chanel-cream">Freedom of Motion</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODULE 3: THE LBD DECONSTRUCTOR -->
+        <section id="lbd-deconstructor" class="chanel-card rounded-sm p-6 md:p-10 border border-chanel-gold/20">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Left Stripper Controls -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="space-y-2">
+                        <span class="text-xs font-garamond text-chanel-gold tracking-[0.25em] uppercase">Module III • Silhouette Revolution (1926)</span>
+                        <h3 class="font-bodoni text-2xl md:text-3xl text-chanel-cream uppercase tracking-wide">The LBD Layer Stripper</h3>
+                        <p class="text-xs text-chanel-beigedark leading-relaxed">
+                            In October 1926, <em>Vogue</em> published Chanel's simple black crepe dress, calling it "Chanel's Ford"—a piece that transformed black from a color of mourning into the ultimate symbol of modern elegance.
+                        </p>
+                    </div>
+
+                    <!-- Layer Removal Toggles -->
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-garamond text-chanel-cream uppercase tracking-wider">Strip Away Art Deco & Edwardian Excess</h4>
+                        
+                        <!-- Layer 3: Feathers -->
+                        <div id="layer-item-3" class="p-3 border border-chanel-gold/40 bg-chanel-noir rounded flex items-center justify-between cursor-pointer hover:border-chanel-gold transition" onclick="toggleDressLayer(3)">
+                            <div class="flex items-center space-x-3">
+                                <i id="layer-check-3" class="fa-solid fa-square-check text-chanel-gold"></i>
+                                <div>
+                                    <h5 class="text-xs font-bodoni text-chanel-cream">1. Ostrich Feathers & Excessive Frills</h5>
+                                    <p class="text-[10px] text-slate-400">Decorative weight and theatrical pomp</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-garamond text-chanel-gold uppercase">[Remove]</span>
+                        </div>
+
+                        <!-- Layer 2: Corset -->
+                        <div id="layer-item-2" class="p-3 border border-chanel-gold/40 bg-chanel-noir rounded flex items-center justify-between cursor-pointer hover:border-chanel-gold transition" onclick="toggleDressLayer(2)">
+                            <div class="flex items-center space-x-3">
+                                <i id="layer-check-2" class="fa-solid fa-square-check text-chanel-gold"></i>
+                                <div>
+                                    <h5 class="text-xs font-bodoni text-chanel-cream">2. Stiff Corsetry & Steel Boning</h5>
+                                    <p class="text-[10px] text-slate-400">Physical constraint and rigid boning</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-garamond text-chanel-gold uppercase">[Remove]</span>
+                        </div>
+
+                        <!-- Layer 1: Brocade -->
+                        <div id="layer-item-1" class="p-3 border border-chanel-gold/40 bg-chanel-noir rounded flex items-center justify-between cursor-pointer hover:border-chanel-gold transition" onclick="toggleDressLayer(1)">
+                            <div class="flex items-center space-x-3">
+                                <i id="layer-check-1" class="fa-solid fa-square-check text-chanel-gold"></i>
+                                <div>
+                                    <h5 class="text-xs font-bodoni text-chanel-cream">3. Heavy Gold Brocade Embroidery</h5>
+                                    <p class="text-[10px] text-slate-400">Surface ornament masking silhouette</p>
+                                </div>
+                            </div>
+                            <span class="text-[10px] font-garamond text-chanel-gold uppercase">[Remove]</span>
+                        </div>
+                    </div>
+
+                    <!-- Unlocked Result Message -->
+                    <div id="lbd-quote-box" class="p-4 bg-chanel-gold/10 border border-chanel-gold rounded opacity-0 transition-all duration-700">
+                        <p class="text-xs font-garamond italic text-chanel-gold leading-relaxed">
+                            "Before you leave the house, look in the mirror and take one thing off."
+                        </p>
+                        <p class="text-[10px] font-bodoni text-chanel-cream mt-1 uppercase text-right">— Gabrielle Chanel</p>
+                    </div>
+                </div>
+
+                <!-- Right Visual Dress Display -->
+                <div class="lg:col-span-7 flex flex-col items-center justify-center bg-chanel-noir border border-chanel-gold/20 rounded p-6 h-[440px] relative">
+                    <canvas id="lbd-canvas" width="400" height="400" class="w-full max-w-[400px] h-[400px]"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODULE 4: THE SOUND OF PEARLS -->
+        <section id="pearl-composer" class="chanel-card rounded-sm p-6 md:p-10 border border-chanel-gold/20">
+            <div class="space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-chanel-gold/20 pb-4">
+                    <div>
+                        <span class="text-xs font-garamond text-chanel-gold tracking-[0.25em] uppercase">Module IV • High-Low Costume Jewelry</span>
+                        <h3 class="font-bodoni text-2xl md:text-3xl text-chanel-cream uppercase tracking-wide">The Sound of Pearls</h3>
+                        <p class="text-xs text-chanel-beigedark mt-1">
+                            Chanel mixed genuine diamonds with cascading faux-pearl ropes, insisting that jewelry was meant to decorate, not display wealth.
+                        </p>
+                    </div>
+                    <div class="text-xs font-garamond text-chanel-gold">
+                        <i class="fa-solid fa-hand text-sm mr-1"></i> Drag or pluck the pearl strands to synthesize pentatonic bell chimes
+                    </div>
+                </div>
+
+                <!-- Pearl Interactive Canvas -->
+                <div class="bg-chanel-noir border border-chanel-gold/20 rounded p-2 h-[380px] relative">
+                    <canvas id="pearls-canvas" class="w-full h-full cursor-pointer"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODULE 5: MANIFESTO & ART DECO CONTRAST -->
+        <section id="manifesto-grid" class="space-y-6">
+            <div class="text-center space-y-2">
+                <span class="text-xs font-garamond text-chanel-gold tracking-[0.25em] uppercase">Module V • Aesthetic Comparison</span>
+                <h3 class="font-bodoni text-2xl md:text-4xl text-chanel-cream uppercase tracking-wide">Art Deco Opulence vs. Chanel Subtraction</h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Art Deco Side -->
+                <div class="p-6 bg-chanel-noir/80 border border-white/10 rounded space-y-4">
+                    <div class="flex items-center space-x-2 text-artdeco-gold">
+                        <div class="w-2 h-2 bg-amber-500 transform rotate-45"></div>
+                        <h4 class="font-bodoni text-lg text-amber-300 uppercase tracking-wider">Art Deco Movement (1920s)</h4>
+                    </div>
+                    <ul class="space-y-3 text-xs text-slate-300 font-light">
+                        <li class="flex items-start space-x-2">
+                            <span class="text-amber-400 font-bold">•</span>
+                            <span><strong>Visual Philosophy:</strong> Gilded spectacle, ziggurats, speed, and geometric ornamentation.</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <span class="text-amber-400 font-bold">•</span>
+                            <span><strong>Materials:</strong> Ivory, gold leaf, silk velvet, hand-carved jade, and ebony.</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <span class="text-amber-400 font-bold">•</span>
+                            <span><strong>Perfume Vessels:</strong> Sculpted crystal figurines, heart-shaped cut glass (Baccarat).</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <span class="text-amber-400 font-bold">•</span>
+                            <span><strong>Fashion Silhouette:</strong> Heavily embroidered brocades, rigid waistlines, and theatrical plumes.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Chanel Side -->
+                <div class="p-6 bg-chanel-noir border border-chanel-gold/50 rounded space-y-4 shadow-lg shadow-chanel-gold/5">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-chanel-gold rounded-full"></div>
+                        <h4 class="font-bodoni text-lg text-chanel-gold uppercase tracking-wider">Chanel Modernism (1920s–1930s)</h4>
+                    </div>
+                    <ul class="space-y-3 text-xs text-chanel-beigedark font-light">
+                        <li class="flex items-start space-x-2">
+                            <span class="text-chanel-gold font-bold">•</span>
+                            <span><strong>Visual Philosophy:</strong> Subtraction, functionality, unstudied ease, and fluid lines.</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <span class="text-chanel-gold font-bold">•</span>
+                            <span><strong>Materials:</strong> Knitted wool jersey, Scottish tweed, black crepe, and costume pearls.</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <span class="text-chanel-gold font-bold">•</span>
+                            <span><strong>Perfume Vessels:</strong> Stark, rectangular glass lab flask with clean black typography (N°5).</span>
+                        </li>
+                        <li class="flex items-start space-x-2">
+                            <span class="text-chanel-gold font-bold">•</span>
+                            <span><strong>Fashion Silhouette:</strong> Unstructured Little Black Dress, soft cardigans, and loose trousers.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-chanel-gold/20 py-8 px-6 text-center text-xs text-chanel-beigedark/60 font-garamond">
+        <p>A Multisensory Web Application Dedicated to Modernist Design Philosophy</p>
+        <p class="text-[10px] text-chanel-gold/50 mt-1 uppercase">Coco Chanel (1883–1971) • Pure Subtraction & Elegance</p>
+    </footer>
+
+    <!-- JAVASCRIPT & MULTISENSORY ENGINES -->
+    <script>
+        /* ========================================================================== */
+        /*                       1. WEB AUDIO MULTISENSORY ENGINE                    */
+        /* ========================================================================== */
+        let audioCtx = null;
+        let isAudioEnabled = false;
+        let isSalonMusicPlaying = false;
+        let salonMusicTimer = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudioEngine() {
+            initAudioContext();
+            isAudioEnabled = !isAudioEnabled;
+
+            const btn = document.getElementById('audio-toggle-btn');
+            const icon = document.getElementById('audio-icon');
+            const label = document.getElementById('audio-label');
+
+            if (isAudioEnabled) {
+                icon.className = "fa-solid fa-volume-high text-chanel-gold";
+                label.innerText = "Multisensory Audio Active";
+                btn.classList.add('border-chanel-gold', 'bg-chanel-gold/20');
+                // Play subtle welcome tone
+                playChimeTone(440, 0.2, 0.4);
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-chanel-gold";
+                label.innerText = "Enable Salon Audio";
+                btn.classList.remove('border-chanel-gold', 'bg-chanel-gold/20');
+                if (isSalonMusicPlaying) toggleSalonMusic();
+            }
+        }
+
+        // Synthesize Perfume Spray Acoustic Mist
+        function playSpraySound() {
+            if (!isAudioEnabled || !audioCtx) return;
+
+            const bufferSize = audioCtx.sampleRate * 0.15;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(3200, audioCtx.currentTime);
+            filter.Q.setValueAtTime(3.0, audioCtx.currentTime);
+
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            noise.start();
+        }
+
+        // Synthesize Pearl Pentatonic Crystal Bell Chimes
+        function playChimeTone(freq, volume = 0.15, decay = 0.8) {
+            if (!isAudioEnabled || !audioCtx) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + decay);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + decay);
+        }
+
+        // Synthesize Parisian 1920s Salon Piano Arpeggio
+        const pianoNotes = [220, 261.63, 329.63, 392.00, 440.00, 523.25, 659.25]; // Am9 chord notes
+        function toggleSalonMusic() {
+            if (!isAudioEnabled) toggleAudioEngine();
+
+            isSalonMusicPlaying = !isSalonMusicPlaying;
+            const btn = document.getElementById('music-toggle-btn');
+
+            if (isSalonMusicPlaying) {
+                btn.classList.add('border-chanel-gold', 'text-chanel-gold');
+                let noteIdx = 0;
+                salonMusicTimer = setInterval(() => {
+                    const note = pianoNotes[noteIdx % pianoNotes.length];
+                    playChimeTone(note, 0.08, 1.4);
+                    noteIdx = Math.floor(Math.random() * pianoNotes.length);
+                }, 450);
+            } else {
+                btn.classList.remove('border-chanel-gold', 'text-chanel-gold');
+                clearInterval(salonMusicTimer);
+            }
+        }
+
+
+        /* ========================================================================== */
+        /*                       2. MODULE I: SCENT CHAMBER (N°5)                    */
+        /* ========================================================================== */
+        const scentCanvas = document.getElementById('scent-canvas');
+        const scentCtx = scentCanvas.getContext('2d');
+        let isSpraying = false;
+        let sprayParticles = [];
+        let sprayIntensity = 0;
+
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 2.5;
+                this.vy = -Math.random() * 3.5 - 1.5;
+                this.alpha = 1;
+                this.size = Math.random() * 4 + 2;
+                this.color = Math.random() > 0.4 ? '#C5A059' : '#FDFBF7';
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.015;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function drawBottle() {
+            scentCtx.clearRect(0, 0, scentCanvas.width, scentCanvas.height);
+
+            const centerX = scentCanvas.width / 2;
+            const bottleY = 160;
+            const width = 160;
+            const height = 210;
+
+            // Perfume Liquid fill
+            scentCtx.fillStyle = '#C5A05922';
+            scentCtx.fillRect(centerX - width/2 + 6, bottleY + 30, width - 12, height - 36);
+
+            // Glass Body Contour
+            scentCtx.strokeStyle = '#C5A059';
+            scentCtx.lineWidth = 2;
+            scentCtx.strokeRect(centerX - width/2, bottleY, width, height);
+
+            // Bevel Lines (Art Deco geometry translated to clean glass)
+            scentCtx.strokeStyle = 'rgba(235, 229, 218, 0.3)';
+            scentCtx.lineWidth = 1;
+            scentCtx.strokeRect(centerX - width/2 + 8, bottleY + 8, width - 16, height - 16);
+
+            // Label
+            scentCtx.fillStyle = '#FDFBF7';
+            scentCtx.fillRect(centerX - 50, bottleY + 50, 100, 100);
+            scentCtx.strokeStyle = '#0A0A0A';
+            scentCtx.lineWidth = 1;
+            scentCtx.strokeRect(centerX - 46, bottleY + 54, 92, 92);
+
+            // Label Text
+            scentCtx.fillStyle = '#0A0A0A';
+            scentCtx.font = 'bold 16px Bodoni Moda';
+            scentCtx.textAlign = 'center';
+            scentCtx.fillText('N°5', centerX, bottleY + 88);
+            scentCtx.font = '9px Inter';
+            scentCtx.fillText('CHANEL', centerX, bottleY + 108);
+            scentCtx.font = '7px Inter';
+            scentCtx.fillText('PARIS', centerX, bottleY + 122);
+
+            // Neck
+            scentCtx.strokeStyle = '#C5A059';
+            scentCtx.strokeRect(centerX - 16, bottleY - 20, 32, 20);
+
+            // Stopper Cap (Octagonal geometry)
+            scentCtx.fillStyle = '#181818';
+            scentCtx.strokeStyle = '#C5A059';
+            scentCtx.lineWidth = 2;
+            scentCtx.beginPath();
+            scentCtx.rect(centerX - 30, bottleY - 50, 60, 30);
+            scentCtx.fill();
+            scentCtx.stroke();
+
+            // Stopper Label
+            scentCtx.fillStyle = '#C5A059';
+            scentCtx.font = '9px Bodoni Moda';
+            scentCtx.fillText('CC', centerX, bottleY - 32);
+        }
+
+        function startSpraying() {
+            isSpraying = true;
+        }
+        function stopSpraying() {
+            isSpraying = false;
+        }
+
+        function animateScent() {
+            drawBottle();
+
+            if (isSpraying) {
+                const centerX = scentCanvas.width / 2;
+                // Emit particles from cap
+                for (let i = 0; i < 4; i++) {
+                    sprayParticles.push(new Particle(centerX, 110));
+                }
+                playSpraySound();
+
+                // Increment Fragrance Pyramid intensity
+                sprayIntensity = Math.min(100, sprayIntensity + 1.2);
+                updateNotePyramid();
+            }
+
+            // Render particles
+            for (let i = sprayParticles.length - 1; i >= 0; i--) {
+                const p = sprayParticles[i];
+                p.update();
+                p.draw(scentCtx);
+                if (p.alpha <= 0) sprayParticles.splice(i, 1);
+            }
+
+            requestAnimationFrame(animateScent);
+        }
+
+        function updateNotePyramid() {
+            const top = document.getElementById('note-top');
+            const heart = document.getElementById('note-heart');
+            const base = document.getElementById('note-base');
+
+            if (sprayIntensity > 15) {
+                top.classList.remove('opacity-40');
+                top.classList.add('border-chanel-gold', 'bg-chanel-gold/10');
+            }
+            if (sprayIntensity > 50) {
+                heart.classList.remove('opacity-40');
+                heart.classList.add('border-chanel-gold', 'bg-chanel-gold/10');
+            }
+            if (sprayIntensity > 85) {
+                base.classList.remove('opacity-40');
+                base.classList.add('border-chanel-gold', 'bg-chanel-gold/10');
+            }
+        }
+
+
+        /* ========================================================================== */
+        /*                   3. MODULE II: TACTILE FABRIC SIMULATOR                   */
+        /* ========================================================================== */
+        const fabricCanvas = document.getElementById('fabric-canvas');
+        const fabricCtx = fabricCanvas.getContext('2d');
+
+        let fabricMode = 'jersey'; // 'jersey' or 'tweed'
+        let cols = 20;
+        let rows = 14;
+        let nodes = [];
+        let isDraggingFabric = false;
+        let draggedNode = null;
+
+        function initFabricMesh() {
+            nodes = [];
+            const width = fabricCanvas.width || 600;
+            const height = fabricCanvas.height || 340;
+            const stepX = width / (cols - 1);
+            const stepY = height / (rows - 1);
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    nodes.push({
+                        x: c * stepX,
+                        y: r * stepY,
+                        baseX: c * stepX,
+                        baseY: r * stepY,
+                        vx: 0,
+                        vy: 0,
+                        pinned: (r === 0) // Pin top row
+                    });
+                }
+            }
+        }
+
+        function setFabricMode(mode) {
+            fabricMode = mode;
+            const btnJ = document.getElementById('btn-jersey');
+            const btnT = document.getElementById('btn-tweed');
+            const title = document.getElementById('fabric-title');
+            const desc = document.getElementById('fabric-desc');
+            const elasticity = document.getElementById('fabric-elasticity');
+            const tension = document.getElementById('fabric-tension');
+            const innovation = document.getElementById('fabric-innovation');
+
+            if (mode === 'jersey') {
+                btnJ.className = "px-4 py-1.5 text-xs font-garamond tracking-widest uppercase transition-all duration-300 bg-chanel-gold text-chanel-noir font-bold rounded-sm";
+                btnT.className = "px-4 py-1.5 text-xs font-garamond tracking-widest uppercase transition-all duration-300 text-chanel-beigedark hover:text-chanel-cream rounded-sm";
+                title.innerText = "Fluid Knitted Jersey";
+                desc.innerText = "Originally reserved strictly for men's undergarments, Chanel adapted jersey into high fashion. Its drape, stretch, and light weight eliminated tight corsetry, granting women physical liberation.";
+                elasticity.innerText = "High (Fluid)";
+                tension.innerText = "Low (Unstructured)";
+                innovation.innerText = "Freedom of Motion";
+            } else {
+                btnT.className = "px-4 py-1.5 text-xs font-garamond tracking-widest uppercase transition-all duration-300 bg-chanel-gold text-chanel-noir font-bold rounded-sm";
+                btnJ.className = "px-4 py-1.5 text-xs font-garamond tracking-widest uppercase transition-all duration-300 text-chanel-beigedark hover:text-chanel-cream rounded-sm";
+                title.innerText = "Scottish Tweed Modernism";
+                desc.innerText = "Inspired by her travels in Scotland with the Duke of Westminster, Chanel introduced unlined tweed jackets. The nubby, tactile surface offered sophisticated durability for active lifestyles.";
+                elasticity.innerText = "Low (Structured)";
+                tension.innerText = "High (Resilient)";
+                innovation.innerText = "Functional Tailoring";
+            }
+        }
+
+        function updateFabricPhysics() {
+            const stiffness = fabricMode === 'jersey' ? 0.04 : 0.25;
+            const damping = fabricMode === 'jersey' ? 0.92 : 0.82;
+
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                if (n.pinned) continue;
+
+                // Spring back to base position
+                const fx = (n.baseX - n.x) * stiffness;
+                const fy = (n.baseY - n.y) * stiffness;
+
+                n.vx = (n.vx + fx) * damping;
+                n.vy = (n.vy + fy) * damping;
+
+                n.x += n.vx;
+                n.y += n.vy;
+            }
+        }
+
+        function drawFabric() {
+            fabricCtx.clearRect(0, 0, fabricCanvas.width, fabricCanvas.height);
+
+            fabricCtx.lineWidth = fabricMode === 'jersey' ? 1.5 : 2.5;
+            fabricCtx.strokeStyle = fabricMode === 'jersey' ? '#EBE5DA' : '#C5A059';
+
+            // Draw grid threads
+            for (let r = 0; r < rows; r++) {
+                fabricCtx.beginPath();
+                for (let c = 0; c < cols; c++) {
+                    const n = nodes[r * cols + c];
+                    if (c === 0) fabricCtx.moveTo(n.x, n.y);
+                    else fabricCtx.lineTo(n.x, n.y);
+                }
+                fabricCtx.stroke();
+            }
+
+            for (let c = 0; c < cols; c++) {
+                fabricCtx.beginPath();
+                for (let r = 0; r < rows; r++) {
+                    const n = nodes[r * cols + c];
+                    if (r === 0) fabricCtx.moveTo(n.x, n.y);
+                    else fabricCtx.lineTo(n.x, n.y);
+                }
+                fabricCtx.stroke();
+            }
+        }
+
+        function animateFabric() {
+            updateFabricPhysics();
+            drawFabric();
+            requestAnimationFrame(animateFabric);
+        }
+
+
+        /* ========================================================================== */
+        /*                     4. MODULE III: LBD LAYER DECONSTRUCTOR                */
+        /* ========================================================================== */
+        const lbdCanvas = document.getElementById('lbd-canvas');
+        const lbdCtx = lbdCanvas.getContext('2d');
+        let removedLayers = { 1: false, 2: false, 3: false };
+
+        function toggleDressLayer(layerNum) {
+            removedLayers[layerNum] = !removedLayers[layerNum];
+
+            const item = document.getElementById(`layer-item-${layerNum}`);
+            const check = document.getElementById(`layer-check-${layerNum}`);
+
+            if (removedLayers[layerNum]) {
+                item.classList.add('opacity-40', 'line-through');
+                check.className = "fa-regular fa-square text-slate-500";
+                playChimeTone(300 + layerNum * 120, 0.1, 0.3);
+            } else {
+                item.classList.remove('opacity-40', 'line-through');
+                check.className = "fa-solid fa-square-check text-chanel-gold";
+            }
+
+            // Check if all stripped
+            const quoteBox = document.getElementById('lbd-quote-box');
+            if (removedLayers[1] && removedLayers[2] && removedLayers[3]) {
+                quoteBox.classList.remove('opacity-0');
+                playChimeTone(523.25, 0.25, 1.2); // Victory note C5
+            } else {
+                quoteBox.classList.add('opacity-0');
+            }
+
+            drawLBD();
+        }
+
+        function drawLBD() {
+            lbdCtx.clearRect(0, 0, lbdCanvas.width, lbdCanvas.height);
+            const cx = lbdCanvas.width / 2;
+
+            // Base Mannequin Silhouette
+            lbdCtx.strokeStyle = '#C5A05933';
+            lbdCtx.lineWidth = 1;
+            lbdCtx.beginPath();
+            lbdCtx.arc(cx, 50, 18, 0, Math.PI * 2); // Head
+            lbdCtx.moveTo(cx, 68); lbdCtx.lineTo(cx, 340); // Axis
+            lbdCtx.stroke();
+
+            // --- REVEALED 1926 LITTLE BLACK DRESS (CHANEL CREPE) ---
+            lbdCtx.fillStyle = '#0A0A0A';
+            lbdCtx.strokeStyle = '#FDFBF7';
+            lbdCtx.lineWidth = 1.5;
+
+            lbdCtx.beginPath();
+            lbdCtx.moveTo(cx - 32, 90); // Left shoulder
+            lbdCtx.lineTo(cx + 32, 90); // Right shoulder
+            lbdCtx.lineTo(cx + 38, 180); // Straight waist drop
+            lbdCtx.lineTo(cx + 45, 290); // Hemline
+            lbdCtx.lineTo(cx - 45, 290);
+            lbdCtx.lineTo(cx - 38, 180);
+            lbdCtx.closePath();
+            lbdCtx.fill();
+            lbdCtx.stroke();
+
+            // Long sleeves
+            lbdCtx.strokeRect(cx - 48, 90, 16, 120);
+            lbdCtx.strokeRect(cx + 32, 90, 16, 120);
+
+            // --- LAYER 1: HEAVY GOLD BROCADE EMBROIDERY ---
+            if (!removedLayers[1]) {
+                lbdCtx.strokeStyle = '#C5A059';
+                lbdCtx.lineWidth = 2;
+                for (let y = 110; y < 270; y += 20) {
+                    lbdCtx.beginPath();
+                    lbdCtx.moveTo(cx - 30, y);
+                    lbdCtx.lineTo(cx + 30, y);
+                    lbdCtx.stroke();
+                }
+            }
+
+            // --- LAYER 2: STIFF CORSET & STEEL BONING ---
+            if (!removedLayers[2]) {
+                lbdCtx.strokeStyle = '#E5C989';
+                lbdCtx.lineWidth = 3;
+                lbdCtx.strokeRect(cx - 35, 120, 70, 70); // Rigid hourglass cage
+            }
+
+            // --- LAYER 3: OSTRICH FEATHERS & FRILLS ---
+            if (!removedLayers[3]) {
+                lbdCtx.fillStyle = '#EBE5DAAA';
+                for (let i = 0; i < 18; i++) {
+                    const fx = cx + (Math.sin(i) * 50);
+                    const fy = 270 + (i * 3);
+                    lbdCtx.beginPath();
+                    lbdCtx.arc(fx, fy, 12, 0, Math.PI * 2);
+                    lbdCtx.fill();
+                }
+            }
+        }
+
+
+        /* ========================================================================== */
+        /*                       5. MODULE IV: SOUND OF PEARLS                       */
+        /* ========================================================================== */
+        const pearlsCanvas = document.getElementById('pearls-canvas');
+        const pearlsCtx = pearlsCanvas.getContext('2d');
+
+        let pearlStrands = [
+            { y: 60, sag: 80, notes: [261.63, 293.66, 329.63, 392.00, 440.00] },
+            { y: 110, sag: 130, notes: [329.63, 392.00, 440.00, 523.25, 587.33] },
+            { y: 160, sag: 170, notes: [440.00, 523.25, 587.33, 659.25, 783.99] }
+        ];
+
+        let pluckedStrand = null;
+
+        function drawPearls() {
+            pearlsCtx.clearRect(0, 0, pearlsCanvas.width, pearlsCanvas.height);
+            const w = pearlsCanvas.width;
+
+            pearlStrands.forEach((strand, sIdx) => {
+                const count = 28;
+                pearlsCtx.beginPath();
+
+                for (let i = 0; i <= count; i++) {
+                    const t = i / count;
+                    const x = 60 + t * (w - 120);
+                    const baseArc = Math.sin(t * Math.PI) * strand.sag;
+                    const y = strand.y + baseArc;
+
+                    // Draw pearl bead
+                    pearlsCtx.fillStyle = '#FDFBF7';
+                    pearlsCtx.shadowColor = '#C5A059';
+                    pearlsCtx.shadowBlur = 4;
+
+                    pearlsCtx.beginPath();
+                    pearlsCtx.arc(x, y, 7, 0, Math.PI * 2);
+                    pearlsCtx.fill();
+                    pearlsCtx.shadowBlur = 0;
+                }
+            });
+        }
+
+        function handlePearlPluck(e) {
+            const rect = pearlsCanvas.getBoundingClientRect();
+            const clickY = e.clientY - rect.top;
+            const clickX = e.clientX - rect.left;
+
+            pearlStrands.forEach((strand, idx) => {
+                if (Math.abs(clickY - (strand.y + strand.sag * 0.5)) < 40) {
+                    const noteIdx = Math.floor((clickX / pearlsCanvas.width) * strand.notes.length);
+                    const freq = strand.notes[Math.min(noteIdx, strand.notes.length - 1)];
+                    playChimeTone(freq, 0.2, 1.2);
+                }
+            });
+        }
+
+
+        /* ========================================================================== */
+        /*                       6. INITIALIZATION & RESIZE                          */
+        /* ========================================================================== */
+        function resizeCanvases() {
+            const fabricRect = fabricCanvas.parentElement.getBoundingClientRect();
+            fabricCanvas.width = fabricRect.width;
+            fabricCanvas.height = fabricRect.height;
+            initFabricMesh();
+
+            const pearlRect = pearlsCanvas.parentElement.getBoundingClientRect();
+            pearlsCanvas.width = pearlRect.width;
+            pearlsCanvas.height = pearlRect.height;
+            drawPearls();
+        }
+
+        function scrollToModule(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        window.onload = () => {
+            resizeCanvases();
+            window.addEventListener('resize', resizeCanvases);
+
+            // Fabric Drag Events
+            fabricCanvas.addEventListener('pointerdown', (e) => {
+                isDraggingFabric = true;
+                const rect = fabricCanvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                // Find closest node
+                nodes.forEach(n => {
+                    const d = Math.hypot(n.x - mx, n.y - my);
+                    if (d < 30) draggedNode = n;
+                });
+            });
+
+            fabricCanvas.addEventListener('pointermove', (e) => {
+                if (isDraggingFabric && draggedNode && !draggedNode.pinned) {
+                    const rect = fabricCanvas.getBoundingClientRect();
+                    draggedNode.x = e.clientX - rect.left;
+                    draggedNode.y = e.clientY - rect.top;
+                }
+            });
+
+            window.addEventListener('pointerup', () => {
+                isDraggingFabric = false;
+                draggedNode = null;
+            });
+
+            // Pearl Pluck Event
+            pearlsCanvas.addEventListener('pointerdown', handlePearlPluck);
+
+            // Start Loops
+            animateScent();
+            animateFabric();
+            drawLBD();
+        };
+    </script>
+</body>
+</html>

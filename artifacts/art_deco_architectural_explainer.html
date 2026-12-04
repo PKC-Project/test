@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Art Deco Architecture in 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel for Art Deco headings & Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        artdeco: {
+                            gold: '#D4AF37',
+                            lightgold: '#FBF5B7',
+                            darkgold: '#AA771C',
+                            obsidian: '#0B0C10',
+                            charcoal: '#161820',
+                            bronze: '#8C6D3F',
+                            brass: '#C5A059'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Art Deco Geometric Borders & Styling */
+        .artdeco-border {
+            border: 2px solid #D4AF37;
+            position: relative;
+        }
+        .artdeco-border::before {
+            content: '';
+            position: absolute;
+            top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            pointer-events: none;
+        }
+
+        .artdeco-corner-box {
+            background: rgba(22, 24, 32, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid #D4AF37;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 0 15px rgba(212, 175, 55, 0.1);
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #FFF1B0 0%, #D4AF37 50%, #9A7416 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gold-gradient-bg {
+            background: linear-gradient(135deg, #BF953F 0%, #FCF6BA 25%, #B38728 50%, #FBF5B7 75%, #AA771C 100%);
+        }
+
+        /* Custom Scrollbar for UI Drawer */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0C10;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D4AF37;
+            border-radius: 3px;
+        }
+
+        /* 3D Hotspot Badges */
+        .hotspot-badge {
+            transform: translate(-50%, -50%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .hotspot-badge:hover {
+            transform: translate(-50%, -50%) scale(1.25);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.9);
+        }
+
+        /* Pulse Ring for Hotspots */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            50% { transform: scale(1.4); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.9; }
+        }
+        .pulse-effect {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+
+        /* Sunburst Pattern CSS Background */
+        .sunburst-bg {
+            background-color: #0b0c10;
+            background-image: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.15) 0%, transparent 70%);
+        }
+    </style>
+</head>
+<body class="h-full w-full overflow-hidden font-sans text-slate-200 select-none sunburst-bg">
+
+    <!-- Canvas Container -->
+    <div id="webgl-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
+
+    <!-- 2D Overlay Container for 3D Projected Hotspots -->
+    <div id="hotspot-overlay-container" class="absolute inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- UI Header Bar -->
+    <header class="absolute top-0 left-0 right-0 z-20 p-4 md:p-6 flex flex-col sm:flex-row items-center justify-between pointer-events-none gap-4">
+        <!-- Brand Title -->
+        <div class="pointer-events-auto flex items-center gap-3 artdeco-corner-box px-5 py-3 rounded-sm border-l-4 border-l-artdeco-gold">
+            <div class="w-8 h-8 rounded-full gold-gradient-bg flex items-center justify-center text-slate-950 font-cinzel font-black text-lg shadow-md">
+                ◇
+            </div>
+            <div>
+                <h1 class="font-cinzel font-extrabold text-lg md:text-xl tracking-wider gold-gradient-text uppercase">Art Deco Architecture</h1>
+                <p class="text-xs text-artdeco-brass font-medium tracking-widest uppercase">3D Volumetric & Spatial Analysis</p>
+            </div>
+        </div>
+
+        <!-- Quick Controls Toolbar -->
+        <div class="pointer-events-auto flex items-center gap-2 artdeco-corner-box p-1.5 rounded-sm">
+            <button id="btn-daynight" onclick="toggleLightingMode()" class="px-3.5 py-2 text-xs font-semibold font-cinzel tracking-wider uppercase transition-all duration-300 flex items-center gap-2 hover:text-artdeco-gold border border-transparent hover:border-artdeco-gold/40 rounded-sm">
+                <i id="icon-daynight" class="fa-solid fa-moon text-artdeco-gold"></i>
+                <span id="text-daynight">Night Mode</span>
+            </button>
+            <div class="w-px h-6 bg-artdeco-gold/30"></div>
+            <button id="btn-autorotate" onclick="toggleAutoRotate()" class="px-3.5 py-2 text-xs font-semibold font-cinzel tracking-wider uppercase transition-all duration-300 flex items-center gap-2 hover:text-artdeco-gold border border-transparent hover:border-artdeco-gold/40 rounded-sm">
+                <i id="icon-rotate" class="fa-solid fa-rotate text-artdeco-gold"></i>
+                <span id="text-rotate">Auto Rotate</span>
+            </button>
+            <div class="w-px h-6 bg-artdeco-gold/30"></div>
+            <button onclick="resetCameraView()" class="px-3.5 py-2 text-xs font-semibold font-cinzel tracking-wider uppercase transition-all duration-300 flex items-center gap-2 hover:text-artdeco-gold border border-transparent hover:border-artdeco-gold/40 rounded-sm">
+                <i class="fa-solid fa-compress text-artdeco-gold"></i>
+                <span>Reset View</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Sidebar / Drawer Toggle for Mobile -->
+    <button id="sidebar-toggle" onclick="toggleSidebar()" class="md:hidden fixed bottom-6 right-6 z-30 pointer-events-auto w-12 h-12 rounded-full gold-gradient-bg text-slate-950 font-bold flex items-center justify-center shadow-2xl border-2 border-slate-900">
+        <i class="fa-solid fa-bars text-lg"></i>
+    </button>
+
+    <!-- Sidebar Right Panel (Educational Tour & Principles) -->
+    <aside id="sidebar" class="fixed top-0 right-0 bottom-0 z-20 w-full sm:w-[420px] artdeco-corner-box border-l-2 border-l-artdeco-gold transform translate-x-full md:translate-x-0 transition-transform duration-500 ease-in-out flex flex-col pt-24 md:pt-20 pb-6 px-5 overflow-hidden">
+        
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-artdeco-gold/30 mb-4 pb-2 gap-2">
+            <button id="tab-tour-btn" onclick="switchTab('tour')" class="flex-1 py-2 font-cinzel text-xs font-bold tracking-widest uppercase text-artdeco-gold border-b-2 border-artdeco-gold transition-all">
+                <i class="fa-solid fa-location-dot mr-1"></i> 3D Hotspot Tour
+            </button>
+            <button id="tab-theory-btn" onclick="switchTab('theory')" class="flex-1 py-2 font-cinzel text-xs font-bold tracking-widest uppercase text-slate-400 hover:text-artdeco-gold border-b-2 border-transparent transition-all">
+                <i class="fa-solid fa-book-open mr-1"></i> Design Theory
+            </button>
+        </div>
+
+        <!-- TAB 1: 3D HOTSPOT TOUR CONTENT -->
+        <div id="tab-tour" class="flex-1 overflow-y-auto pr-1 space-y-4">
+            <div class="text-xs text-slate-400 leading-relaxed bg-slate-900/60 p-3 rounded border border-artdeco-gold/20">
+                <i class="fa-solid fa-circle-info text-artdeco-gold mr-1"></i>
+                Click any key feature below or the glowing badges in 3D space to inspect individual architectural details.
+            </div>
+
+            <!-- Hotspot Cards List -->
+            <div class="space-y-3" id="hotspot-list-container">
+                <!-- Injected dynamically by JS -->
+            </div>
+        </div>
+
+        <!-- TAB 2: ARCHITECTURAL THEORY CONTENT -->
+        <div id="tab-theory" class="flex-1 overflow-y-auto pr-1 space-y-4 hidden">
+            <div class="p-4 rounded bg-slate-900/80 border border-artdeco-gold/30 space-y-2">
+                <h3 class="font-cinzel text-sm font-bold text-artdeco-gold uppercase tracking-wider flex items-center gap-2">
+                    <span class="text-base">Ⅰ.</span> Volumetric Sculpting & Setbacks
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Unlike traditional 19th-century box-like structures, Art Deco buildings were treated as colossal stepped sculptures. Shaped profoundly by the <strong class="text-artdeco-lightgold">1916 New York City Zoning Resolution</strong>, setbacks were legally mandated to prevent skyscrapers from blocking daylight and air from reaching street level.
+                </p>
+            </div>
+
+            <div class="p-4 rounded bg-slate-900/80 border border-artdeco-gold/30 space-y-2">
+                <h3 class="font-cinzel text-sm font-bold text-artdeco-gold uppercase tracking-wider flex items-center gap-2">
+                    <span class="text-base">Ⅱ.</span> Vertical Shadow Lines & Depth
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Art Deco facade composition relies heavily on continuous vertical piers (mullions) alternating with deeply recessed dark window bays. Under natural sunlight, this creates sharp vertical shadows that accentuate height and upward momentum.
+                </p>
+            </div>
+
+            <div class="p-4 rounded bg-slate-900/80 border border-artdeco-gold/30 space-y-2">
+                <h3 class="font-cinzel text-sm font-bold text-artdeco-gold uppercase tracking-wider flex items-center gap-2">
+                    <span class="text-base">Ⅲ.</span> Machine-Age Materials & Radiance
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Moving away from classical heavy masonry, architects introduced corrosion-resistant metals like <strong class="text-artdeco-lightgold">Nirosta Stainless Steel</strong>, cast aluminum, and polished brass. These reflective surfaces captured changing ambient sky colors and sunlight.
+                </p>
+            </div>
+
+            <div class="p-4 rounded bg-slate-900/80 border border-artdeco-gold/30 space-y-2">
+                <h3 class="font-cinzel text-sm font-bold text-artdeco-gold uppercase tracking-wider flex items-center gap-2">
+                    <span class="text-base">Ⅳ.</span> Stylized Geometric Ornamentation
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Decorations were structurally integrated rather than applied arbitrarily. Chevrons, sunbursts, zigzags, and stylized flora were carved directly into stone friezes or cast in bronze, symbolizing speed, energy, and human progress.
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="pt-4 border-t border-artdeco-gold/20 flex justify-between items-center text-[10px] text-slate-500 font-cinzel">
+            <span>Interactive WebGL 3D Model</span>
+            <span class="text-artdeco-gold">Procedural Three.js</span>
+        </div>
+    </aside>
+
+    <!-- Bottom Selected Feature Modal/Card (Active Inspection Card) -->
+    <div id="active-feature-card" class="fixed bottom-6 left-6 right-6 md:right-[450px] z-20 pointer-events-auto transform translate-y-32 opacity-0 transition-all duration-500 artdeco-corner-box p-5 rounded-sm border-t-2 border-t-artdeco-gold hidden sm:block">
+        <div class="flex items-start justify-between gap-4">
+            <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                    <span id="feature-num" class="w-6 h-6 rounded-full gold-gradient-bg text-slate-950 font-bold font-cinzel text-xs flex items-center justify-center">1</span>
+                    <h3 id="feature-title" class="font-cinzel text-base font-extrabold text-artdeco-gold uppercase tracking-wider">Setbacks & Ziggurat Massing</h3>
+                </div>
+                <p id="feature-desc" class="text-xs text-slate-300 leading-relaxed max-w-2xl">
+                    Description text goes here...
+                </p>
+            </div>
+            <button onclick="clearActiveFeature()" class="text-slate-400 hover:text-artdeco-gold text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT & THREE.JS APP -->
+    <script>
+        /* -------------------------------------------------------------------------- */
+        /*                           ARCHITECTURAL DATA & HOTSPOTS                   */
+        /* -------------------------------------------------------------------------- */
+        const HOTSPOTS_DATA = [
+            {
+                id: 1,
+                title: "Ziggurat Setbacks & Massing",
+                subtitle: "1916 NYC Zoning Law & Sculptural Forms",
+                desc: "Stepped-back massing allowed light to reach urban streets while transforming massive buildings into dramatic geometric ziggurats carved in 3D space.",
+                position: new THREE.Vector3(12, 33, 11),
+                camPos: new THREE.Vector3(28, 42, 28),
+                target: new THREE.Vector3(0, 33, 0)
+            },
+            {
+                id: 2,
+                title: "Radiating Sunburst Crown & Spire",
+                subtitle: "Machine-Age Optimism & Nirosta Steel",
+                desc: "Constructed with stylized terraced arches and polished stainless steel, the crown reflects light dynamically during day and glows like a beacon at night.",
+                position: new THREE.Vector3(0, 102, 0),
+                camPos: new THREE.Vector3(0, 108, 38),
+                target: new THREE.Vector3(0, 102, 0)
+            },
+            {
+                id: 3,
+                title: "Vertical Ribs & Facade Rhythm",
+                subtitle: "Continuous Piers & Recessed Glass",
+                desc: "Unbroken stone piers running up the facade draw the observer's eye skyward. Recessed window columns create strong shadow channels under sunlight.",
+                position: new THREE.Vector3(7.2, 68, 6.2),
+                camPos: new THREE.Vector3(18, 68, 18),
+                target: new THREE.Vector3(0, 68, 0)
+            },
+            {
+                id: 4,
+                title: "Grand Portal & Frieze Reliefs",
+                subtitle: "Theatrical Entrances & Geometric Motifs",
+                desc: "Double-height recessed entrances framed in gold brass feature geometric chevrons and bas-relief sculptures celebrating speed and industry.",
+                position: new THREE.Vector3(0, 4, 14.2),
+                camPos: new THREE.Vector3(0, 6, 22),
+                target: new THREE.Vector3(0, 5, 0)
+            }
+        ];
+
+        /* -------------------------------------------------------------------------- */
+        /*                             GLOBAL VARIABLES                              */
+        /* -------------------------------------------------------------------------- */
+        let scene, camera, renderer, controls;
+        let buildingGroup, skyMesh, starParticles;
+        let daySun, dayAmbient, nightAmbient;
+        let spotlightGroup = [];
+        let spireBeaconLight;
+        let isNightMode = true;
+        let autoRotate = true;
+        let activeHotspotId = null;
+
+        // Camera Transition Variables
+        let isTransitioning = false;
+        let transitionProgress = 0;
+        let startCamPos = new THREE.Vector3();
+        let endCamPos = new THREE.Vector3();
+        let startTarget = new THREE.Vector3();
+        let endTarget = new THREE.Vector3();
+        let transitionStartTime = 0;
+        const TRANSITION_DURATION = 1400; // ms
+
+        // Texture Materials Store
+        let windowMaterial, limestoneMaterial, darkStoneMaterial, goldMaterial, chromeMaterial, friezeMaterial;
+
+        /* -------------------------------------------------------------------------- */
+        /*                           PROCEDURAL TEXTURE GENERATORS                    */
+        /* -------------------------------------------------------------------------- */
+        
+        // Procedural Window Grid Texture
+        function createProceduralWindowTexture(isNight) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#111318';
+            ctx.fillRect(0, 0, 512, 512);
+
+            const cols = 16;
+            const rows = 32;
+            const w = 512 / cols;
+            const h = 512 / rows;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const pad = 2;
+                    if (isNight) {
+                        const rand = Math.random();
+                        if (rand > 0.3) {
+                            const brightness = 0.6 + Math.random() * 0.4;
+                            ctx.fillStyle = `rgb(${Math.floor(255*brightness)}, ${Math.floor(205*brightness)}, ${Math.floor(110*brightness)})`;
+                        } else {
+                            ctx.fillStyle = '#161920';
+                        }
+                    } else {
+                        ctx.fillStyle = '#2A303C';
+                    }
+                    ctx.fillRect(c * w + pad, r * h + pad, w - pad * 2, h - pad * 2);
+                }
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        // Procedural Art Deco Chevron Frieze Texture
+        function createChevronFriezeTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#181A20';
+            ctx.fillRect(0, 0, 512, 128);
+
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 4;
+
+            const step = 32;
+            for (let x = -32; x < 540; x += step) {
+                // Chevrons
+                ctx.beginPath();
+                ctx.moveTo(x, 128);
+                ctx.lineTo(x + 16, 64);
+                ctx.lineTo(x + 32, 128);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(x, 64);
+                ctx.lineTo(x + 16, 0);
+                ctx.lineTo(x + 32, 64);
+                ctx.stroke();
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(4, 1);
+            return texture;
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                               3D SCENE SETUP                               */
+        /* -------------------------------------------------------------------------- */
+        function initScene() {
+            const container = document.getElementById('webgl-container');
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x07080c);
+            scene.fog = new THREE.FogExp2(0x07080c, 0.0035);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000);
+            camera.position.set(55, 45, 65);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.1;
+            container.appendChild(renderer.domElement);
+
+            // Orbit Controls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 + 0.02; // Allow slightly below horizon
+            controls.minDistance = 10;
+            controls.maxDistance = 180;
+            controls.target.set(0, 38, 0);
+
+            // Create Materials
+            initMaterials();
+
+            // Build Building & Environment
+            buildArtDecoBuilding();
+            buildPlazaAndEnvironment();
+            setupLights();
+
+            // Populate UI Sidebar
+            renderHotspotUI();
+
+            // Event Listeners
+            window.addEventListener('resize', onWindowResize);
+            
+            // User interaction interrupt lerp
+            controls.addEventListener('start', () => {
+                if (isTransitioning) isTransitioning = false;
+            });
+
+            // Start Animation Loop
+            animate();
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                            MATERIALS INITIALIZATION                        */
+        /* -------------------------------------------------------------------------- */
+        function initMaterials() {
+            const dayWinTex = createProceduralWindowTexture(false);
+            const nightWinTex = createProceduralWindowTexture(true);
+
+            // Warm Indiana Limestone
+            limestoneMaterial = new THREE.MeshStandardMaterial({
+                color: 0xDCD3C1,
+                roughness: 0.65,
+                metalness: 0.08
+            });
+
+            // Dark Granite Base / Accent
+            darkStoneMaterial = new THREE.MeshStandardMaterial({
+                color: 0x1E2026,
+                roughness: 0.7,
+                metalness: 0.2
+            });
+
+            // Polished Brass / Gold Accents
+            goldMaterial = new THREE.MeshStandardMaterial({
+                color: 0xD4AF37,
+                roughness: 0.25,
+                metalness: 0.88
+            });
+
+            // Crown Nirosta Stainless Steel
+            chromeMaterial = new THREE.MeshStandardMaterial({
+                color: 0xE2E8F0,
+                roughness: 0.12,
+                metalness: 0.95
+            });
+
+            // Window Glass Base
+            windowMaterial = new THREE.MeshStandardMaterial({
+                color: 0xffffff,
+                map: nightWinTex,
+                roughness: 0.2,
+                metalness: 0.8
+            });
+            windowMaterial.userData = { dayTex: dayWinTex, nightTex: nightWinTex };
+
+            // Chevron Frieze
+            friezeMaterial = new THREE.MeshStandardMaterial({
+                map: createChevronFriezeTexture(),
+                roughness: 0.4,
+                metalness: 0.6
+            });
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                      PROCEDURAL ART DECO BUILDING BUILDER                 */
+        /* -------------------------------------------------------------------------- */
+        function buildArtDecoBuilding() {
+            buildingGroup = new THREE.Group();
+
+            /* --- TIER 1: Heavy Base Podium --- */
+            const t1Width = 32, t1Height = 12, t1Depth = 28;
+            const tier1 = new THREE.Mesh(new THREE.BoxGeometry(t1Width, t1Height, t1Depth), limestoneMaterial);
+            tier1.position.y = t1Height / 2;
+            tier1.castShadow = true;
+            tier1.receiveShadow = true;
+            buildingGroup.add(tier1);
+
+            // Grand Portal Recess (Entrance)
+            const portalWidth = 10, portalHeight = 8, portalDepth = 3;
+            const portalFrame = new THREE.Mesh(new THREE.BoxGeometry(portalWidth, portalHeight, portalDepth), goldMaterial);
+            portalFrame.position.set(0, portalHeight / 2, t1Depth / 2 + 0.5);
+            buildingGroup.add(portalFrame);
+
+            const portalInner = new THREE.Mesh(new THREE.BoxGeometry(portalWidth - 2, portalHeight - 1, portalDepth + 0.2), darkStoneMaterial);
+            portalInner.position.set(0, (portalHeight - 1) / 2, t1Depth / 2 + 0.6);
+            buildingGroup.add(portalInner);
+
+            // Sunburst Decorative Transom Arch over Entrance
+            const sunburstGeo = new THREE.CircleGeometry(3, 16, 0, Math.PI);
+            const sunburstMesh = new THREE.Mesh(sunburstGeo, goldMaterial);
+            sunburstMesh.position.set(0, portalHeight - 1, t1Depth / 2 + 0.75);
+            buildingGroup.add(sunburstMesh);
+
+
+            /* --- TIER 2: Setback 1 --- */
+            const t2Width = 26, t2Height = 18, t2Depth = 22;
+            const tier2 = new THREE.Mesh(new THREE.BoxGeometry(t2Width, t2Height, t2Depth), limestoneMaterial);
+            tier2.position.y = t1Height + t2Height / 2;
+            tier2.castShadow = true;
+            tier2.receiveShadow = true;
+            buildingGroup.add(tier2);
+
+            // Add Frieze Band between Tier 1 & 2
+            const friezeMesh = new THREE.Mesh(new THREE.BoxGeometry(t2Width + 0.4, 1.8, t2Depth + 0.4), friezeMaterial);
+            friezeMesh.position.y = t1Height + 0.9;
+            buildingGroup.add(friezeMesh);
+
+
+            /* --- TIER 3: Setback 2 --- */
+            const t3Width = 20, t3Height = 22, t3Depth = 17;
+            const tier3 = new THREE.Mesh(new THREE.BoxGeometry(t3Width, t3Height, t3Depth), limestoneMaterial);
+            tier3.position.y = t1Height + t2Height + t3Height / 2;
+            tier3.castShadow = true;
+            tier3.receiveShadow = true;
+            buildingGroup.add(tier3);
+
+            // Corner Eagle / Winged Art Deco Sculptural Accents on Tier 3 Corners
+            const wingGeo = new THREE.ConeGeometry(1.2, 4, 4);
+            const cornerPositions = [
+                [-t3Width/2 - 0.2, t1Height + t2Height + t3Height, -t3Depth/2 - 0.2],
+                [ t3Width/2 + 0.2, t1Height + t2Height + t3Height, -t3Depth/2 - 0.2],
+                [-t3Width/2 - 0.2, t1Height + t2Height + t3Height,  t3Depth/2 + 0.2],
+                [ t3Width/2 + 0.2, t1Height + t2Height + t3Height,  t3Depth/2 + 0.2]
+            ];
+            cornerPositions.forEach(pos => {
+                const wing = new THREE.Mesh(wingGeo, chromeMaterial);
+                wing.position.set(...pos);
+                wing.rotation.x = Math.PI / 4;
+                buildingGroup.add(wing);
+            });
+
+
+            /* --- TIER 4: Main Tower Shaft --- */
+            const t4Width = 14, t4Height = 48, t4Depth = 12;
+            const tier4 = new THREE.Mesh(new THREE.BoxGeometry(t4Width, t4Height, t4Depth), windowMaterial);
+            tier4.position.y = t1Height + t2Height + t3Height + t4Height / 2;
+            tier4.castShadow = true;
+            tier4.receiveShadow = true;
+            buildingGroup.add(tier4);
+
+            // Continuous Vertical Piers (Mullions) on Main Shaft
+            const pierGeo = new THREE.BoxGeometry(0.5, t4Height + 0.2, 0.8);
+            const pierCountX = 6;
+            const startX = -t4Width / 2 + 1.2;
+            const stepX = (t4Width - 2.4) / (pierCountX - 1);
+
+            for (let i = 0; i < pierCountX; i++) {
+                // Front piers
+                const pierFront = new THREE.Mesh(pierGeo, limestoneMaterial);
+                pierFront.position.set(startX + i * stepX, t1Height + t2Height + t3Height + t4Height / 2, t4Depth / 2 + 0.3);
+                pierFront.castShadow = true;
+                buildingGroup.add(pierFront);
+
+                // Back piers
+                const pierBack = new THREE.Mesh(pierGeo, limestoneMaterial);
+                pierBack.position.set(startX + i * stepX, t1Height + t2Height + t3Height + t4Height / 2, -t4Depth / 2 - 0.3);
+                pierBack.castShadow = true;
+                buildingGroup.add(pierBack);
+            }
+
+
+            /* --- TIER 5: Upper Transition Step --- */
+            const t5Width = 10, t5Height = 10, t5Depth = 9;
+            const tier5 = new THREE.Mesh(new THREE.BoxGeometry(t5Width, t5Height, t5Depth), limestoneMaterial);
+            tier5.position.y = t1Height + t2Height + t3Height + t4Height + t5Height / 2;
+            tier5.castShadow = true;
+            buildingGroup.add(tier5);
+
+
+            /* --- CROWN: Terraced Sunburst Arches (Chrysler Style) --- */
+            const crownBaseY = t1Height + t2Height + t3Height + t4Height + t5Height;
+            const crownTiers = 5;
+            let currentWidth = 8.5;
+            let currentDepth = 8.0;
+            let currentY = crownBaseY;
+
+            for (let i = 0; i < crownTiers; i++) {
+                const tierH = 2.8 - i * 0.3;
+                const crownMesh = new THREE.Mesh(new THREE.BoxGeometry(currentWidth, tierH, currentDepth), chromeMaterial);
+                crownMesh.position.y = currentY + tierH / 2;
+                crownMesh.castShadow = true;
+                buildingGroup.add(crownMesh);
+
+                // Gold Accent Band
+                const trim = new THREE.Mesh(new THREE.BoxGeometry(currentWidth + 0.2, 0.4, currentDepth + 0.2), goldMaterial);
+                trim.position.y = currentY + tierH;
+                buildingGroup.add(trim);
+
+                currentY += tierH;
+                currentWidth *= 0.76;
+                currentDepth *= 0.76;
+            }
+
+
+            /* --- SPIRE: Sleek Metallic Needle --- */
+            const spireHeight = 24;
+            const spireGeo = new THREE.CylinderGeometry(0.1, 1.2, spireHeight, 12);
+            const spire = new THREE.Mesh(spireGeo, chromeMaterial);
+            spire.position.y = currentY + spireHeight / 2;
+            spire.castShadow = true;
+            buildingGroup.add(spire);
+
+            // Spire Apex Light Orb
+            const orbGeo = new THREE.SphereGeometry(0.6, 16, 16);
+            const orbMat = new THREE.MeshBasicMaterial({ color: 0xFFF1B0 });
+            const orb = new THREE.Mesh(orbGeo, orbMat);
+            orb.position.y = currentY + spireHeight;
+            buildingGroup.add(orb);
+
+            // Add Building to Scene
+            scene.add(buildingGroup);
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                           PLAZA & ENVIRONMENT                             */
+        /* -------------------------------------------------------------------------- */
+        function buildPlazaAndEnvironment() {
+            // Ground Plaza Base
+            const plazaGeo = new THREE.CylinderGeometry(60, 60, 2, 32);
+            const plazaMat = new THREE.MeshStandardMaterial({
+                color: 0x12141A,
+                roughness: 0.8,
+                metalness: 0.2
+            });
+            const plaza = new THREE.Mesh(plazaGeo, plazaMat);
+            plaza.position.y = -1;
+            plaza.receiveShadow = true;
+            scene.add(plaza);
+
+            // Inlaid Gold Geometric Radial Floor Lines
+            const ringGeo = new THREE.RingGeometry(20, 20.4, 32);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMesh = new THREE.Mesh(ringGeo, goldMaterial);
+            ringMesh.position.y = 0.02;
+            scene.add(ringMesh);
+
+            const ringGeo2 = new THREE.RingGeometry(40, 40.5, 32);
+            ringGeo2.rotateX(-Math.PI / 2);
+            const ringMesh2 = new THREE.Mesh(ringGeo2, goldMaterial);
+            ringMesh2.position.y = 0.02;
+            scene.add(ringMesh2);
+
+            // Starfield / Ambient Particles for Night Sky
+            const starCount = 600;
+            const starGeo = new THREE.BufferGeometry();
+            const starPositions = new Float32Array(starCount * 3);
+
+            for (let i = 0; i < starCount * 3; i += 3) {
+                starPositions[i] = (Math.random() - 0.5) * 300;
+                starPositions[i + 1] = Math.random() * 150 + 20;
+                starPositions[i + 2] = (Math.random() - 0.5) * 300;
+            }
+
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.8, transparent: true, opacity: 0.8 });
+            starParticles = new THREE.Points(starGeo, starMat);
+            scene.add(starParticles);
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                            LIGHTING SYSTEM                                 */
+        /* -------------------------------------------------------------------------- */
+        function setupLights() {
+            // Day Sun Light
+            daySun = new THREE.DirectionalLight(0xFFF5EA, 1.4);
+            daySun.position.set(60, 90, 50);
+            daySun.castShadow = true;
+            daySun.shadow.mapSize.width = 2048;
+            daySun.shadow.mapSize.height = 2048;
+            daySun.shadow.camera.near = 10;
+            daySun.shadow.camera.far = 200;
+            const d = 45;
+            daySun.shadow.camera.left = -d;
+            daySun.shadow.camera.right = d;
+            daySun.shadow.camera.top = d;
+            daySun.shadow.camera.bottom = -d;
+            scene.add(daySun);
+
+            // Ambient Lights
+            dayAmbient = new THREE.AmbientLight(0xE8EEF5, 0.6);
+            scene.add(dayAmbient);
+
+            nightAmbient = new THREE.AmbientLight(0x101424, 0.3);
+            scene.add(nightAmbient);
+
+            // Night Architectural Spotlights pointing upwards at setbacks
+            const spotPositions = [
+                [ 14, 12,  12],
+                [-14, 12,  12],
+                [ 14, 12, -12],
+                [-14, 12, -12],
+                [ 0,  52,  7],
+                [ 0,  52, -7]
+            ];
+
+            spotPositions.forEach(pos => {
+                const spot = new THREE.SpotLight(0xFFC04D, 3.5);
+                spot.position.set(...pos);
+                spot.target.position.set(pos[0] * 0.5, pos[1] + 30, pos[2] * 0.5);
+                spot.angle = Math.PI / 6;
+                spot.penumbra = 0.5;
+                spot.distance = 70;
+                scene.add(spot);
+                scene.add(spot.target);
+                spotlightGroup.push(spot);
+            });
+
+            // Spire Apex Beacon
+            spireBeaconLight = new THREE.PointLight(0xFFD700, 2, 40);
+            spireBeaconLight.position.set(0, 128, 0);
+            scene.add(spireBeaconLight);
+
+            // Apply default lighting mode (Night)
+            applyLightingState();
+        }
+
+        function applyLightingState() {
+            if (isNightMode) {
+                scene.background = new THREE.Color(0x07080c);
+                scene.fog.color.setHex(0x07080c);
+                daySun.intensity = 0.05;
+                dayAmbient.visible = false;
+                nightAmbient.visible = true;
+                starParticles.visible = true;
+                spotlightGroup.forEach(s => s.visible = true);
+                spireBeaconLight.visible = true;
+                windowMaterial.map = windowMaterial.userData.nightTex;
+            } else {
+                scene.background = new THREE.Color(0xC2D7EC);
+                scene.fog.color.setHex(0xC2D7EC);
+                daySun.intensity = 1.4;
+                dayAmbient.visible = true;
+                nightAmbient.visible = false;
+                starParticles.visible = false;
+                spotlightGroup.forEach(s => s.visible = false);
+                spireBeaconLight.visible = false;
+                windowMaterial.map = windowMaterial.userData.dayTex;
+            }
+            windowMaterial.needsUpdate = true;
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                           HOTSPOT TOUR UI & INTERACTIONS                   */
+        /* -------------------------------------------------------------------------- */
+        function renderHotspotUI() {
+            const listContainer = document.getElementById('hotspot-list-container');
+            const overlayContainer = document.getElementById('hotspot-overlay-container');
+            
+            listContainer.innerHTML = '';
+            overlayContainer.innerHTML = '';
+
+            HOTSPOTS_DATA.forEach(data => {
+                // 1. Sidebar Cards
+                const card = document.createElement('div');
+                card.id = `hotspot-card-${data.id}`;
+                card.className = `p-3.5 rounded border border-artdeco-gold/30 bg-slate-900/60 hover:bg-slate-800/80 cursor-pointer transition-all duration-300 flex items-start gap-3`;
+                card.onclick = () => focusHotspot(data.id);
+
+                card.innerHTML = `
+                    <div class="w-7 h-7 rounded-full gold-gradient-bg text-slate-950 font-cinzel font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow">
+                        ${data.id}
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="font-cinzel text-xs font-bold text-artdeco-gold uppercase tracking-wider">${data.title}</h4>
+                        <p class="text-[11px] text-slate-400 font-medium">${data.subtitle}</p>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+
+                // 2. 3D HTML Overlay Badges
+                const badge = document.createElement('div');
+                badge.id = `hotspot-badge-${data.id}`;
+                badge.className = `hotspot-badge absolute pointer-events-auto flex items-center justify-center`;
+                badge.onclick = (e) => {
+                    e.stopPropagation();
+                    focusHotspot(data.id);
+                };
+
+                badge.innerHTML = `
+                    <div class="relative flex items-center justify-center">
+                        <div class="absolute w-8 h-8 rounded-full border border-artdeco-gold/80 pulse-effect"></div>
+                        <div class="w-7 h-7 rounded-full gold-gradient-bg text-slate-950 font-cinzel font-black text-xs flex items-center justify-center shadow-lg border border-slate-900">
+                            ${data.id}
+                        </div>
+                    </div>
+                `;
+                overlayContainer.appendChild(badge);
+            });
+        }
+
+        function updateHotspotPositions() {
+            const tempV = new THREE.Vector3();
+            HOTSPOTS_DATA.forEach(data => {
+                const badge = document.getElementById(`hotspot-badge-${data.id}`);
+                if (!badge) return;
+
+                tempV.copy(data.position);
+                tempV.project(camera);
+
+                // Check if hotspot is facing camera (front side)
+                const isBehind = tempV.z > 1;
+
+                if (isBehind) {
+                    badge.style.opacity = '0';
+                    badge.style.pointerEvents = 'none';
+                } else {
+                    const x = (tempV.x *  .5 + .5) * window.innerWidth;
+                    const y = (tempV.y * -.5 + .5) * window.innerHeight;
+                    badge.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px)`;
+                    badge.style.opacity = '1';
+                    badge.style.pointerEvents = 'auto';
+                }
+            });
+        }
+
+        function focusHotspot(id) {
+            const data = HOTSPOTS_DATA.find(h => h.id === id);
+            if (!data) return;
+
+            activeHotspotId = id;
+
+            // Update UI card highlight
+            HOTSPOTS_DATA.forEach(h => {
+                const card = document.getElementById(`hotspot-card-${h.id}`);
+                if (card) {
+                    if (h.id === id) {
+                        card.classList.add('border-artdeco-gold', 'bg-artdeco-gold/10', 'shadow-lg');
+                        card.classList.remove('border-artdeco-gold/30', 'bg-slate-900/60');
+                    } else {
+                        card.classList.remove('border-artdeco-gold', 'bg-artdeco-gold/10', 'shadow-lg');
+                        card.classList.add('border-artdeco-gold/30', 'bg-slate-900/60');
+                    }
+                }
+            });
+
+            // Populate & show bottom detail modal card
+            const modal = document.getElementById('active-feature-card');
+            document.getElementById('feature-num').innerText = data.id;
+            document.getElementById('feature-title').innerText = data.title;
+            document.getElementById('feature-desc').innerText = data.desc;
+
+            modal.classList.remove('hidden', 'translate-y-32', 'opacity-0');
+            modal.classList.add('translate-y-0', 'opacity-100');
+
+            // Trigger Camera Move Lerp
+            startCameraTransition(data.camPos, data.target);
+        }
+
+        function clearActiveFeature() {
+            activeHotspotId = null;
+            const modal = document.getElementById('active-feature-card');
+            modal.classList.add('translate-y-32', 'opacity-0');
+
+            HOTSPOTS_DATA.forEach(h => {
+                const card = document.getElementById(`hotspot-card-${h.id}`);
+                if (card) {
+                    card.classList.remove('border-artdeco-gold', 'bg-artdeco-gold/10', 'shadow-lg');
+                    card.classList.add('border-artdeco-gold/30', 'bg-slate-900/60');
+                }
+            });
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                          CAMERA TWEEN ANIMATION                            */
+        /* -------------------------------------------------------------------------- */
+        function startCameraTransition(targetCamPos, targetControlsLookAt) {
+            startCamPos.copy(camera.position);
+            endCamPos.copy(targetCamPos);
+
+            startTarget.copy(controls.target);
+            endTarget.copy(targetControlsLookAt);
+
+            transitionStartTime = performance.now();
+            isTransitioning = true;
+        }
+
+        function updateCameraTransition() {
+            if (!isTransitioning) return;
+
+            const elapsed = performance.now() - transitionStartTime;
+            let t = Math.min(elapsed / TRANSITION_DURATION, 1);
+
+            // Smooth Ease-Out Cubic
+            t = 1 - Math.pow(1 - t, 3);
+
+            camera.position.lerpVectors(startCamPos, endCamPos, t);
+            controls.target.lerpVectors(startTarget, endTarget, t);
+            controls.update();
+
+            if (t >= 1) {
+                isTransitioning = false;
+            }
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                           TOOLBAR ACTION HANDLERS                          */
+        /* -------------------------------------------------------------------------- */
+        function toggleLightingMode() {
+            isNightMode = !isNightMode;
+            const btnText = document.getElementById('text-daynight');
+            const icon = document.getElementById('icon-daynight');
+
+            if (isNightMode) {
+                btnText.innerText = "Night Mode";
+                icon.className = "fa-solid fa-moon text-artdeco-gold";
+            } else {
+                btnText.innerText = "Day Mode";
+                icon.className = "fa-solid fa-sun text-amber-400";
+            }
+            applyLightingState();
+        }
+
+        function toggleAutoRotate() {
+            autoRotate = !autoRotate;
+            controls.autoRotate = autoRotate;
+            controls.autoRotateSpeed = 1.2;
+
+            const btnText = document.getElementById('text-rotate');
+            const icon = document.getElementById('icon-rotate');
+
+            if (autoRotate) {
+                btnText.innerText = "Rotating";
+                icon.classList.add('fa-spin');
+            } else {
+                btnText.innerText = "Auto Rotate";
+                icon.classList.remove('fa-spin');
+            }
+        }
+
+        function resetCameraView() {
+            clearActiveFeature();
+            startCameraTransition(new THREE.Vector3(55, 45, 65), new THREE.Vector3(0, 38, 0));
+        }
+
+        function switchTab(tab) {
+            const tourTab = document.getElementById('tab-tour');
+            const theoryTab = document.getElementById('tab-theory');
+            const tourBtn = document.getElementById('tab-tour-btn');
+            const theoryBtn = document.getElementById('tab-theory-btn');
+
+            if (tab === 'tour') {
+                tourTab.classList.remove('hidden');
+                theoryTab.classList.add('hidden');
+                tourBtn.classList.add('text-artdeco-gold', 'border-artdeco-gold');
+                tourBtn.classList.remove('text-slate-400', 'border-transparent');
+                theoryBtn.classList.remove('text-artdeco-gold', 'border-artdeco-gold');
+                theoryBtn.classList.add('text-slate-400', 'border-transparent');
+            } else {
+                theoryTab.classList.remove('hidden');
+                tourTab.classList.add('hidden');
+                theoryBtn.classList.add('text-artdeco-gold', 'border-artdeco-gold');
+                theoryBtn.classList.remove('text-slate-400', 'border-transparent');
+                tourBtn.classList.remove('text-artdeco-gold', 'border-artdeco-gold');
+                tourBtn.classList.add('text-slate-400', 'border-transparent');
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('translate-x-full');
+        }
+
+        /* -------------------------------------------------------------------------- */
+        /*                            ANIMATION LOOP & RESIZE                         */
+        /* -------------------------------------------------------------------------- */
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Smooth camera transition if active
+            updateCameraTransition();
+
+            // Orbit controls damping & auto-rotate update
+            controls.autoRotate = autoRotate && !isTransitioning;
+            controls.update();
+
+            // Position 2D Hotspots in screen space
+            updateHotspotPositions();
+
+            // Subtle spire light pulse
+            if (isNightMode && spireBeaconLight) {
+                spireBeaconLight.intensity = 1.8 + Math.sin(Date.now() * 0.004) * 0.8;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /* Initialize App on Load */
+        window.onload = () => {
+            initScene();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <pattern id="quilt" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 40 20 L 20 40 L 0 20 Z" fill="none" stroke="#E6E1D8" stroke-width="0.9" />
+    </pattern>
+  </defs>
+
+  <rect width="800" height="500" fill="#FAF8F5" />
+  
+  <rect x="40" y="40" width="720" height="420" fill="url(#quilt)" stroke="#D6CFC2" stroke-width="1" />
+
+  
+  <g fill="none" stroke="#B3986B" opacity="0.45">
+    <circle cx="400" cy="255" r="145" stroke-width="1" />
+    <circle cx="400" cy="255" r="195" stroke-width="0.8" stroke-dasharray="6 6" />
+    <circle cx="400" cy="255" r="245" stroke-width="0.6" />
+  </g>
+
+  
+  
+  <polygon points="366,112 434,112 446,124 446,158 434,170 366,170 354,158 354,124" fill="#FAF8F5" stroke="#1A1A1A" stroke-width="2" />
+  <polygon points="374,122 426,122 434,130 434,152 426,160 374,160 366,152 366,130" fill="none" stroke="#1A1A1A" stroke-width="0.9" opacity="0.6" />
+  
+  <rect x="380" y="170" width="40" height="16" fill="#1A1A1A" />
+  
+  <rect x="310" y="186" width="180" height="214" rx="4" fill="#FAF8F5" stroke="#1A1A1A" stroke-width="2.2" />
+  
+  <rect x="322" y="198" width="156" height="190" fill="none" stroke="#B3986B" stroke-width="1.2" />
+  
+  <rect x="342" y="232" width="116" height="106" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4" />
+  <text x="400" y="276" text-anchor="middle" font-family="Georgia, &#39;Times New Roman&#39;, serif" font-size="22" fill="#1A1A1A" letter-spacing="4">N°5</text>
+  <line x1="364" y1="292" x2="436" y2="292" stroke="#1A1A1A" stroke-width="1" />
+  <text x="400" y="314" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="9" fill="#555555" letter-spacing="3">MODERNISM</text>
+
+  
+  <g stroke="#1A1A1A" stroke-width="0.8" opacity="0.5">
+    <line x1="510" y1="186" x2="528" y2="186" />
+    <line x1="510" y1="400" x2="528" y2="400" />
+    <line x1="519" y1="186" x2="519" y2="400" />
+  </g>
+
+  
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#4A4A4A" letter-spacing="1.5">
+    <text x="60" y="72">FIG. 03 // FORM, TEXTURE &amp; SCENT</text>
+    <text x="740" y="442" text-anchor="end">MULTISENSORY STUDY</text>
+  </g>
+</svg>

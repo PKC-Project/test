@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecture of the Ancient Greek Theatre — Interactive 3D Explainer</title>
+
+  <!-- Tailwind CSS for clean responsive layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Classical & Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --font-display: 'Cinzel', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background-color: #16181d;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .font-classical {
+      font-family: var(--font-display);
+    }
+
+    /* Glassmorphic UI Panels */
+    .glass-panel {
+      background: rgba(18, 21, 28, 0.74);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(235, 213, 173, 0.22);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-pill {
+      background: rgba(20, 24, 32, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(235, 213, 173, 0.24);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-pill:hover {
+      background: rgba(34, 40, 52, 0.88);
+      border-color: rgba(245, 196, 105, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .glass-pill.active-mode {
+      background: linear-gradient(135deg, rgba(217, 155, 56, 0.32), rgba(34, 166, 179, 0.28));
+      border-color: rgba(245, 196, 105, 0.85);
+      box-shadow: 0 0 22px rgba(245, 196, 105, 0.28);
+    }
+
+    /* Custom subtle scrollbar for Inspector Panel */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(235, 213, 173, 0.28);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 196, 105, 0.55);
+    }
+
+    /* Floating 3D Hotspot Markers */
+    #hotspots-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .hotspot-anchor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: translate3d(-50%, -50%, 0);
+      pointer-events: auto;
+      transition: opacity 0.25s ease;
+    }
+
+    .hotspot-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(18, 21, 28, 0.85);
+      border: 1.5px solid rgba(245, 200, 115, 0.82);
+      color: #fdf6e7;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hotspot-btn:hover,
+    .hotspot-btn.selected {
+      transform: scale(1.12);
+      background: linear-gradient(135deg, #d99b38, #b5741d);
+      border-color: #fff6df;
+      box-shadow: 0 0 22px rgba(245, 196, 105, 0.65);
+      z-index: 25;
+    }
+
+    .hotspot-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(245, 196, 105, 0.2);
+      color: #fbd38d;
+    }
+
+    .hotspot-btn.selected .hotspot-num,
+    .hotspot-btn:hover .hotspot-num {
+      background: rgba(18, 21, 28, 0.35);
+      color: #ffffff;
+    }
+
+    .hotspot-label {
+      max-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      padding-right: 0;
+      transition: max-width 0.28s ease, opacity 0.22s ease, padding-right 0.28s ease;
+    }
+
+    .hotspot-btn:hover .hotspot-label,
+    .hotspot-btn.selected .hotspot-label {
+      max-width: 170px;
+      opacity: 1;
+      padding-right: 10px;
+    }
+
+    /* Subtle pulse ring around hotspots */
+    .hotspot-pulse {
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(245, 196, 105, 0.55);
+      animation: hotspotRing 2.6s infinite ease-out;
+      pointer-events: none;
+    }
+
+    @keyframes hotspotRing {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(1.55);
+        opacity: 0;
+      }
+    }
+
+    /* Loading screen fade */
+    #loading-screen {
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #loading-screen.hidden-loader {
+      opacity: 0;
+      visibility: hidden;
+    }
+  </style>
+</head>
+<body class="text-stone-100 antialiased">
+
+  <!-- Initial Loading Overlay -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#14171f] px-6 text-center">
+    <div class="w-14 h-14 rounded-2xl border border-amber-300/40 bg-amber-500/10 flex items-center justify-center mb-4 animate-pulse">
+      <svg class="w-8 h-8 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-8h6v8M8 10h.01M12 10h.01M16 10h.01" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h2 class="font-classical text-xl sm:text-2xl tracking-wider text-amber-200 mb-1">Constructing Epidaurus</h2>
+    <p class="text-xs sm:text-sm text-stone-400">Carving limestone tiers, procedural marble, and Peloponnesian terrain...</p>
+  </div>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Projected 3D Hotspots Layer -->
+  <div id="hotspots-layer" aria-label="3D Architectural Hotspots"></div>
+
+  <!-- HUD Layer (Pointer-events pass-through except interactive cards) -->
+  <div class="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+
+    <!-- Top Row: Title Card + Simulation/View Controls -->
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+
+      <!-- Top-Left Title Card -->
+      <header class="glass-panel pointer-events-auto rounded-2xl px-4 py-3 sm:px-5 sm:py-4 max-w-md">
+        <div class="flex items-center gap-2 text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-amber-300/90 font-semibold mb-1">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span>Sanctuary of Asclepius • c. 340 BCE</span>
+        </div>
+        <h1 class="font-classical text-lg sm:text-2xl font-bold tracking-wide text-stone-50 leading-tight">
+          Architecture of the Ancient Greek Theatre
+        </h1>
+        <p class="text-xs text-stone-300/90 mt-1.5 leading-relaxed">
+          Interactive 3D structural &amp; acoustic study modeled on the Great Theatre of Epidaurus.
+        </p>
+        <div class="mt-2.5 pt-2 border-t border-amber-200/15 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-400">
+          <span>🖱️ Drag to orbit</span>
+          <span>•</span>
+          <span>🔍 Scroll to zoom</span>
+          <span>•</span>
+          <span>🏛️ Click any structure or pin</span>
+        </div>
+      </header>
+
+      <!-- Top Simulation & Lighting Action Toolbar -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2 self-start">
+        <!-- Acoustics Simulation Toggle -->
+        <button id="btn-acoustics" type="button" class="glass-pill rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-stone-100 flex items-center gap-2 cursor-pointer" title="Visualize how sound waves travel from the Orchestra up the limestone tiers">
+          <span id="acoustics-dot" class="w-2 h-2 rounded-full bg-cyan-400 transition-transform"></span>
+          <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 5L6 9H2v6h4l5 4V5z" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Simulate Acoustics</span>
+        </button>
+
+        <!-- Lighting Mood Toggle -->
+        <button id="btn-lighting" type="button" class="glass-pill rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-stone-100 flex items-center gap-2 cursor-pointer" title="Switch between Midday Agora and Dionysia Sunset lighting">
+          <svg id="lighting-icon" class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" stroke-linecap="round"/>
+          </svg>
+          <span id="lighting-label">Midday Agora</span>
+        </button>
+
+        <!-- Toggle Hotspots Visibility -->
+        <button id="btn-hotspots" type="button" class="glass-pill rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium text-stone-200 flex items-center gap-1.5 cursor-pointer" title="Show or hide 3D numbered pins">
+          <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span class="hidden sm:inline" id="hotspots-btn-text">Pins: On</span>
+        </button>
+
+        <!-- Reset Overview Camera -->
+        <button id="btn-reset" type="button" class="glass-pill rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium text-stone-200 flex items-center gap-1.5 cursor-pointer" title="Return to panoramic overview">
+          <svg class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="hidden sm:inline">Overview</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom / Right Area: Acoustics Explainer Banner + Architectural Guide Inspector -->
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mt-auto">
+
+      <!-- Acoustics Physics Explainer Card (Visible when Acoustics Simulation is active) -->
+      <div id="acoustics-card" class="hidden glass-panel pointer-events-auto rounded-2xl p-4 max-w-md border-cyan-400/40 transition-all">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="flex h-2.5 w-2.5 relative">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-300"></span>
+            </span>
+            <h3 class="font-classical text-sm sm:text-base font-semibold text-cyan-200 tracking-wide">
+              Acoustic Wave Propagation Active
+            </h3>
+          </div>
+          <button id="btn-close-acoustics" type="button" class="text-stone-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg hover:bg-white/10 cursor-pointer">
+            ✕
+          </button>
+        </div>
+        <p class="text-xs text-stone-200/90 mt-2 leading-relaxed">
+          The <strong class="text-amber-200">28° limestone seating slope</strong> acts as a natural acoustic high-pass filter. Its corrugated bench geometry suppresses low-frequency wind and crowd rumble (&lt; 500 Hz) while reflecting and amplifying <strong class="text-cyan-200">1–4 kHz vocal frequencies</strong> clearly up to <strong class="text-amber-200">60 meters</strong> away to 14,000 spectators.
+        </p>
+      </div>
+
+      <!-- Right-Side Architectural Guide & Inspector Panel -->
+      <aside id="inspector-panel" class="glass-panel pointer-events-auto rounded-2xl w-full md:w-[395px] md:ml-auto flex flex-col max-h-[54vh] md:max-h-[calc(100vh-118px)] overflow-hidden transition-all">
+
+        <!-- Inspector Header & Mobile Collapse Toggle -->
+        <div class="px-4 py-3 border-b border-amber-200/15 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="inspector-badge" class="w-7 h-7 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold text-xs flex items-center justify-center shrink-0">
+              ★
+            </span>
+            <div class="min-w-0">
+              <div id="inspector-greek" class="text-[11px] text-amber-300/90 tracking-wider font-medium truncate">
+                Ἀρχαῖον Ἑλληνικὸν Θέατρον
+              </div>
+              <h2 id="inspector-title" class="font-classical text-base sm:text-lg font-bold text-stone-50 truncate">
+                Architectural Overview
+              </h2>
+            </div>
+          </div>
+
+          <button id="btn-toggle-drawer" type="button" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 text-xs cursor-pointer shrink-0" title="Expand or minimize guide">
+            <span id="drawer-chevron">▾</span>
+          </button>
+        </div>
+
+        <!-- Scrollable Educational Content -->
+        <div id="inspector-body" class="p-4 overflow-y-auto custom-scroll space-y-3.5 text-xs sm:text-[13px] leading-relaxed">
+
+          <!-- Etymology Pill -->
+          <div class="rounded-xl bg-amber-500/10 border border-amber-300/20 px-3 py-2">
+            <span class="text-[10px] uppercase tracking-widest text-amber-300/80 font-semibold block">Etymology &amp; Origin</span>
+            <p id="inspector-etymology" class="text-stone-200 mt-0.5 italic">
+              From Greek "théatron" (θέατρον, "place for viewing"), derived from "theáomai" (θεάομαι, "to behold").
+            </p>
+          </div>
+
+          <!-- Architectural Purpose -->
+          <div>
+            <h4 class="text-[11px] uppercase tracking-wider text-amber-200/90 font-semibold mb-1">
+              Architectural &amp; Theatrical Function
+            </h4>
+            <p id="inspector-purpose" class="text-stone-200/95">
+              Designed by architect Polykleitos the Younger in the 4th century BCE, the Greek theatre harmonizes civic gathering, sacred ritual to Dionysus, and dramatic performance within a natural Peloponnesian hillside.
+            </p>
+          </div>
+
+          <!-- Materials & Engineering Grid -->
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <div class="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
+              <span class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold block">Materials &amp; Craft</span>
+              <p id="inspector-materials" class="text-stone-200 text-xs mt-0.5">
+                Local grey-cream Peloponnesian limestone, Parian/Pentelic marble trim, timber stage framing, and terracotta roof tiles.
+              </p>
+            </div>
+            <div class="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">
+              <span class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-semibold block">Structural &amp; Acoustic Engineering</span>
+              <p id="inspector-engineering" class="text-stone-200 text-xs mt-0.5">
+                Built directly into Mount Kynortion's slope on a 210° horseshoe plan, radiating outward from a circular orchestra with concentric stepped benches and radial drainage channels.
+              </p>
+            </div>
+          </div>
+
+          <!-- Component Quick-Selector List -->
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] uppercase tracking-widest text-stone-400 font-semibold">
+                Explore Architectural Elements
+              </span>
+              <span class="text-[10px] text-stone-400">7 Structures</span>
+            </div>
+            <div id="component-list" class="grid grid-cols-1 gap-1.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Guided Tour Bottom Navigation Bar -->
+        <div class="px-4 py-2.5 border-t border-amber-200/15 bg-black/25 flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-prev" type="button" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-amber-400/20 border border-white/10 hover:border-amber-300/40 text-xs font-medium text-stone-200 flex items-center gap-1.5 transition cursor-pointer">
+            <span>←</span>
+            <span>Previous</span>
+          </button>
+
+          <span id="tour-progress" class="text-[11px] font-medium text-amber-200/90 tracking-wide">
+            Overview
+          </span>
+
+          <button id="btn-next" type="button" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/45 text-xs font-medium text-amber-100 flex items-center gap-1.5 transition cursor-pointer">
+            <span>Next</span>
+            <span>→</span>
+          </button>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- Main Three.js Application Script -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. ARCHITECTURAL KNOWLEDGE BASE (EPIDAURUS MODEL)
+    // =========================================================================
+    const OVERVIEW_DATA = {
+      id: 'overview',
+      num: '★',
+      title: 'Architectural Overview',
+      greek: 'Ἀρχαῖον Ἑλληνικὸν Θέατρον',
+      etymology: 'From Greek "théatron" (θέατρον, "place for viewing"), derived from "theáomai" (θεάομαι, "to behold").',
+      purpose: 'Designed by Polykleitos the Younger in the 4th century BCE, the Ancient Greek theatre integrates civic assembly, sacred worship of Dionysus, and tragic/comic drama directly into a natural Peloponnesian hillside.',
+      materials: 'Local cream-grey Peloponnesian travertine limestone, sculpted white marble trim, cypress timber framing, and terracotta roof tiles.',
+      engineering: 'A 210° horseshoe seating bowl anchored into Mount Kynortion around a circular orchestra, combining passive hillside load-bearing with extraordinary acoustic wave filtering.',
+      cameraPos: new THREE.Vector3(0, 34, 48),
+      cameraTarget: new THREE.Vector3(0, 4.5, -4)
+    };
+
+    const ARCHITECTURAL_PARTS = [
+      {
+        id: 'theatron',
+        num: 1,
+        title: 'Theatron (Koilon)',
+        greek: 'Θέατρον / Κοῖλον',
+        etymology: 'Theatron ("viewing place"); Koilon ("hollow" or "cavity", referring to the scooped hillside slope).',
+        purpose: 'The monumental horseshoe-shaped (~210°) tiered auditorium seating up to 14,000 citizens. Wrapping more than halfway around the Orchestra, it maximized sightlines and communal intimacy.',
+        materials: 'Quarried Peloponnesian limestone blocks fitted without mortar, supported by stepped ashlar retaining walls (Analemmata) at the open ends.',
+        engineering: 'Built directly into the earth slope at a ~28° incline. Each bench features an undercut front lip and recessed foot channel that trap low-frequency noise while projecting actors’ voices.',
+        hotspotPos: new THREE.Vector3(-14.5, 5.2, -16.5),
+        cameraPos: new THREE.Vector3(24, 24, 26),
+        cameraTarget: new THREE.Vector3(-6, 5.5, -14)
+      },
+      {
+        id: 'orchestra',
+        num: 2,
+        title: 'Orchestra',
+        greek: 'Ὀρχήστρα',
+        etymology: 'From "orkheîsthai" (ὀρχεῖσθαι, "to dance"), originally denoting the circular threshing floor used for choral dances.',
+        purpose: 'The sacred circular performance floor (20.4 m diameter) at the heart of the theatre where the dramatic Chorus sang, danced, and interacted with the principal actors.',
+        materials: 'Compacted earth and fitted polygonal limestone flags bordered by a dressed marble curb and an encircling stone rainwater drainage channel (euripos).',
+        engineering: 'Surrounded by a sunken perimeter drainage ring bridged by stone slabs at the entrances, channeling hillside rainwater safely out through the Parodoi.',
+        hotspotPos: new THREE.Vector3(4.8, 0.4, -2.5),
+        cameraPos: new THREE.Vector3(0, 17, 21),
+        cameraTarget: new THREE.Vector3(0, 0.5, 0)
+      },
+      {
+        id: 'skene',
+        num: 3,
+        title: 'Skene',
+        greek: 'Σκηνή',
+        etymology: 'Literally "tent" or "hut", recalling the early wooden dressing booths erected behind the Orchestra.',
+        purpose: 'The multi-story architectural backdrop building behind the stage. It housed actors’ changing rooms, stored stage machinery (such as the mechane crane), and represented a royal palace or temple facade.',
+        materials: 'Ashlar limestone lower masonry, Doric and Ionic columns, carved entablature with triglyphs and metopes, timber trusses, and terracotta roof tiles.',
+        engineering: 'Pierced by three theatrical doorways—the grand central Porta Regia (Royal Door) for protagonists and two flanking Portae Hospitales—with projecting side wings (paraskenia) framing the stage.',
+        hotspotPos: new THREE.Vector3(0, 6.8, 17.8),
+        cameraPos: new THREE.Vector3(-12, 12, -4),
+        cameraTarget: new THREE.Vector3(0, 4.8, 17.5)
+      },
+      {
+        id: 'proskenion',
+        num: 4,
+        title: 'Proskenion',
+        greek: 'Προσκήνιον',
+        etymology: 'From "pró" ("in front of") + "skēnḗ" ("scene building"), meaning the structure placed before the Skene.',
+        purpose: 'The raised stone-and-timber colonnade stage platform (logeion, "speaking place") elevated ~3.3 meters above the Orchestra, separating individual heroic actors from the Chorus below.',
+        materials: 'Fluted stone half-columns framing painted wooden scenic panels (pinakes), topped by a stone architrave, frieze, and heavy cypress timber stage planks.',
+        engineering: 'Its stone colonnade wall acted as a resonant acoustic reflector behind the actors, bouncing vocal energy forward toward the ascending limestone rows of the Theatron.',
+        hotspotPos: new THREE.Vector3(-3.2, 3.5, 13.4),
+        cameraPos: new THREE.Vector3(14, 7.5, 2.5),
+        cameraTarget: new THREE.Vector3(-1, 2.5, 13.5)
+      },
+      {
+        id: 'parodoi',
+        num: 5,
+        title: 'Parodoi (Eisodoi)',
+        greek: 'Πάροδοι / Εἴσοδοι',
+        etymology: 'From "pará" ("alongside") + "hodós" ("way" or "road"), meaning the side ceremonial passageways.',
+        purpose: 'Two monumental open entrance corridors flanking the Skene and Analemmata retaining walls. Used by spectators entering the theatre and for dramatic processional entrances of the Chorus.',
+        materials: 'Dressed limestone portal pylons with Doric pilasters, carved lintel architraves, and stone-paved processional walkways.',
+        engineering: 'By theatrical convention, the right (west) Parodos signified arrivals from the city or harbor, while the left (east) Parodos signified arrivals from the countryside or distant lands.',
+        hotspotPos: new THREE.Vector3(-13.8, 2.4, 8.6),
+        cameraPos: new THREE.Vector3(-23, 8.5, -2.5),
+        cameraTarget: new THREE.Vector3(-12.5, 2.5, 9.5)
+      },
+      {
+        id: 'diazoma',
+        num: 6,
+        title: 'Diazoma & Klimakes',
+        greek: 'Διάζωμα & Κλίμακες',
+        etymology: 'Diazoma ("girdle" or "belt"); Klimakes ("ladders" or "stairways").',
+        purpose: 'The Diazoma is the wide horizontal walkway dividing the lower and upper seating tiers for crowd circulation. Klimakes are the steep radial stairways slicing the bowl into wedge-shaped seating blocks (kerkides).',
+        materials: 'Smoothly dressed limestone paving slabs, half-stepped stairway blocks, and a sculpted stone podium wall with molded coping.',
+        engineering: 'Epidaurus doubles its radial stairways above the Diazoma (from 13 lower to 23 upper klimakes) to maintain comfortable aisle spacing as the circumference widens.',
+        hotspotPos: new THREE.Vector3(0, 7.4, -25.8),
+        cameraPos: new THREE.Vector3(13, 16.5, -9),
+        cameraTarget: new THREE.Vector3(0, 7.8, -26)
+      },
+      {
+        id: 'thymele',
+        num: 7,
+        title: 'Thymele',
+        greek: 'Θυμέλη',
+        etymology: 'From "thýein" (θύειν, "to sacrifice" or "offer incense"), marking the sacred ritual center of the theatre.',
+        purpose: 'The ornate marble altar dedicated to Dionysus—god of wine, fertility, and drama—standing at the exact geometric center of the Orchestra where libations and sacrifices inaugurated every festival.',
+        materials: 'Carved white Parian marble plinth steps, fluted cylindrical altar shaft with relief garlands, molded cornice cap, and a bronze-lined incense brazier.',
+        engineering: 'Positioned at the precise acoustic and geometric focal center of the 210° amphitheater, serving both as a ritual anchor and a visual reference point for choral choreography.',
+        hotspotPos: new THREE.Vector3(0, 1.35, 0),
+        cameraPos: new THREE.Vector3(6.2, 4.4, 6.8),
+        cameraTarget: new THREE.Vector3(0, 0.85, 0)
+      }
+    ];
+
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURE GENERATORS (ZERO EXTERNAL IMAGE DEPENDENCIES)
+    // =========================================================================
+    function createLimestoneTextures() {
+      const width = 512;
+      const height = 512;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = width;
+      colorCanvas.height = height;
+      const ctx = colorCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = width;
+      bumpCanvas.height = height;
+      const bctx = bumpCanvas.getContext('2d');
+
+      // Warm Peloponnesian travertine limestone base
+      ctx.fillStyle = '#ddd3be';
+      ctx.fillRect(0, 0, width, height);
+
+      bctx.fillStyle = '#808080';
+      bctx.fillRect(0, 0, width, height);
+
+      // Subtle sedimentary strata & mineral speckles
+      for (let i = 0; i < 2400; i++) {
+        const x = Math.random() * width;
+        const y = Math.random() * height;
+        const w = 4 + Math.random() * 48;
+        const h = 1 + Math.random() * 2.5;
+        const shade = Math.random();
+        if (shade > 0.55) {
+          ctx.fillStyle = 'rgba(255, 250, 238, 0.14)';
+          bctx.fillStyle = 'rgba(155, 155, 155, 0.18)';
+        } else if (shade > 0.2) {
+          ctx.fillStyle = 'rgba(176, 161, 134, 0.16)';
+          bctx.fillStyle = 'rgba(105, 105, 105, 0.18)';
+        } else {
+          ctx.fillStyle = 'rgba(138, 125, 104, 0.12)';
+          bctx.fillStyle = 'rgba(85, 85, 85, 0.2)';
+        }
+        ctx.fillRect(x, y, w, h);
+        bctx.fillRect(x, y, w, h);
+      }
+
+      // Ashlar stone block mortar lines
+      const rows = 4;
+      const cols = 2;
+      const rowH = height / rows;
+      const colW = width / cols;
+      ctx.strokeStyle = 'rgba(128, 115, 94, 0.36)';
+      ctx.lineWidth = 2;
+      bctx.strokeStyle = 'rgba(45, 45, 45, 0.65)';
+      bctx.lineWidth = 3;
+
+      for (let r = 0; r < rows; r++) {
+        const y = r * rowH;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+
+        bctx.beginPath();
+        bctx.moveTo(0, y);
+        bctx.lineTo(width, y);
+        bctx.stroke();
+
+        const offset = (r % 2) * (colW * 0.5);
+        for (let c = 0; c <= cols; c++) {
+          const x = (c * colW + offset) % width;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + rowH);
+          ctx.stroke();
+
+          bctx.beginPath();
+          bctx.moveTo(x, y);
+          bctx.lineTo(x, y + rowH);
+          bctx.stroke();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+
+      return { map, bumpMap };
+    }
+
+    function createMarbleTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f4f1ea';
+      ctx.fillRect(0, 0, size, size);
+
+      // Soft cloudy mottling
+      for (let i = 0; i < 60; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = 30 + Math.random() * 90;
+        const grad = ctx.createRadialGradient(x, y, 2, x, y, r);
+        grad.addColorStop(0, 'rgba(215, 208, 195, 0.16)');
+        grad.addColorStop(1, 'rgba(244, 241, 234, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Delicate grey-gold marble veins
+      for (let v = 0; v < 14; v++) {
+        ctx.beginPath();
+        let x = Math.random() * size;
+        let y = 0;
+        ctx.moveTo(x, y);
+        while (y < size) {
+          y += 18;
+          x += (Math.random() - 0.48) * 26;
+          ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = v % 3 === 0 ? 'rgba(186, 168, 134, 0.24)' : 'rgba(150, 154, 162, 0.22)';
+        ctx.lineWidth = 0.8 + Math.random() * 1.6;
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createOrchestraPavingTextures() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bump = document.createElement('canvas');
+      bump.width = size;
+      bump.height = size;
+      const bctx = bump.getContext('2d');
+
+      const cx = size / 2;
+      const cy = size / 2;
+
+      ctx.fillStyle = '#d8ccb6';
+      ctx.fillRect(0, 0, size, size);
+      bctx.fillStyle = '#888888';
+      bctx.fillRect(0, 0, size, size);
+
+      // Subtle stone grain
+      for (let i = 0; i < 6000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,240,0.12)' : 'rgba(140,126,104,0.12)';
+        ctx.fillRect(x, y, 3, 3);
+      }
+
+      // Concentric fitted stone rings & radial joints (Epidaurus paving pattern)
+      const rings = 11;
+      const maxR = size * 0.485;
+      for (let r = 1; r <= rings; r++) {
+        const radius = (r / rings) * maxR;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(122, 108, 86, 0.45)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        bctx.beginPath();
+        bctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        bctx.strokeStyle = 'rgba(40, 40, 40, 0.75)';
+        bctx.lineWidth = 3;
+        bctx.stroke();
+
+        const prevR = ((r - 1) / rings) * maxR;
+        const segments = Math.max(8, r * 6);
+        for (let s = 0; s < segments; s++) {
+          const ang = (s / segments) * Math.PI * 2 + (r % 2) * 0.14;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * prevR, cy + Math.sin(ang) * prevR);
+          ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+          ctx.strokeStyle = 'rgba(128, 114, 92, 0.36)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          bctx.beginPath();
+          bctx.moveTo(cx + Math.cos(ang) * prevR, cy + Math.sin(ang) * prevR);
+          bctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+          bctx.strokeStyle = 'rgba(50, 50, 50, 0.65)';
+          bctx.lineWidth = 2.2;
+          bctx.stroke();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const bumpMap = new THREE.CanvasTexture(bump);
+      return { map, bumpMap };
+    }
+
+    function createTerracottaTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#b85d3b';
+      ctx.fillRect(0, 0, size, size);
+
+      const cols = 12;
+      const colW = size / cols;
+      for (let c = 0; c < cols; c++) {
+        const grad = ctx.createLinearGradient(c * colW, 0, (c + 1) * colW, 0);
+        grad.addColorStop(0, '#8f4124');
+        grad.addColorStop(0.5, '#cc6b47');
+        grad.addColorStop(1, '#82391e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(c * colW, 0, colW, size);
+      }
+
+      ctx.strokeStyle = 'rgba(70, 28, 14, 0.45)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < size; y += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(size, y);
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 3);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. SCENE, RENDERER, CAMERA & CONTROLS SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.25, 450);
+    camera.position.copy(OVERVIEW_DATA.cameraPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.maxPolarAngle = Math.PI * 0.475; // Prevent dipping beneath terrain
+    controls.minDistance = 4.5;
+    controls.maxDistance = 105;
+    controls.target.copy(OVERVIEW_DATA.cameraTarget);
+    controls.update();
+
+    // =========================================================================
+    // 4. SKY DOME & LIGHTING SYSTEM (MIDDAY AGORA vs. DIONYSIA SUNSET)
+    // =========================================================================
+    const skyGeo = new THREE.SphereGeometry(220, 32, 24);
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        topColor: { value: new THREE.Color('#3b7ec9') },
+        midColor: { value: new THREE.Color('#9ec7eb') },
+        bottomColor: { value: new THREE.Color('#e8dfd1') }
+      },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 topColor;
+        uniform vec3 midColor;
+        uniform vec3 bottomColor;
+        varying vec3 vWorldPosition;
+        void main() {
+          float h = normalize(vWorldPosition).y;
+          vec3 col = mix(bottomColor, midColor, smoothstep(-0.05, 0.22, h));
+          col = mix(col, topColor, smoothstep(0.22, 0.85, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const skyDome = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(skyDome);
+
+    scene.fog = new THREE.FogExp2('#cfdce8', 0.0042);
+
+    const hemiLight = new THREE.HemisphereLight('#bfe0ff', '#c9b38c', 1.15);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight('#fff6e5', 2.55);
+    sunLight.position.set(42, 58, 36);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 165;
+    const shadowBound = 46;
+    sunLight.shadow.camera.left = -shadowBound;
+    sunLight.shadow.camera.right = shadowBound;
+    sunLight.shadow.camera.top = shadowBound;
+    sunLight.shadow.camera.bottom = -shadowBound;
+    sunLight.shadow.bias = -0.00045;
+    scene.add(sunLight);
+
+    // Subtle warm sanctuary point lights (intensified in Dionysia Sunset mode)
+    const thymeleGlow = new THREE.PointLight('#ff9b3d', 0.4, 14, 1.6);
+    thymeleGlow.position.set(0, 1.85, 0);
+    scene.add(thymeleGlow);
+
+    const skenePortalGlow = new THREE.PointLight('#ffaa4c', 0.3, 18, 1.5);
+    skenePortalGlow.position.set(0, 5.2, 16.2);
+    scene.add(skenePortalGlow);
+
+    // =========================================================================
+    // 5. SHARED PROCEDURAL PBR MATERIALS
+    // =========================================================================
+    const limestoneTex = createLimestoneTextures();
+    limestoneTex.map.repeat.set(2, 2);
+    limestoneTex.bumpMap.repeat.set(2, 2);
+
+    const marbleTex = createMarbleTexture();
+    const pavingTex = createOrchestraPavingTextures();
+    const terracottaTex = createTerracottaTexture();
+
+    const materials = {
+      limestone: new THREE.MeshStandardMaterial({
+        map: limestoneTex.map,
+        bumpMap: limestoneTex.bumpMap,
+        bumpScale: 0.035,
+        roughness: 0.78,
+        metalness: 0.04
+      }),
+      limestoneInstanced: new THREE.MeshStandardMaterial({
+        map: limestoneTex.map,
+        bumpMap: limestoneTex.bumpMap,
+        bumpScale: 0.03,
+        roughness: 0.76,
+        metalness: 0.04
+      }),
+      limestoneDark: new THREE.MeshStandardMaterial({
+        color: '#bfb39b',
+        map: limestoneTex.map,
+        bumpMap: limestoneTex.bumpMap,
+        bumpScale: 0.045,
+        roughness: 0.84,
+        metalness: 0.04
+      }),
+      marble: new THREE.MeshStandardMaterial({
+        map: marbleTex,
+        roughness: 0.36,
+        metalness: 0.06
+      }),
+      orchestraFloor: new THREE.MeshStandardMaterial({
+        map: pavingTex.map,
+        bumpMap: pavingTex.bumpMap,
+        bumpScale: 0.04,
+        roughness: 0.74,
+        metalness: 0.05
+      }),
+      timber: new THREE.MeshStandardMaterial({
+        color: '#6b472a',
+        roughness: 0.82,
+        metalness: 0.05
+      }),
+      bronze: new THREE.MeshStandardMaterial({
+        color: '#8c6936',
+        roughness: 0.35,
+        metalness: 0.78
+      }),
+      terracotta: new THREE.MeshStandardMaterial({
+        map: terracottaTex,
+        roughness: 0.72,
+        metalness: 0.06
+      }),
+      pinaxPainted: new THREE.MeshStandardMaterial({
+        color: '#7a3b2e',
+        roughness: 0.65,
+        metalness: 0.05
+      }),
+      ember: new THREE.MeshStandardMaterial({
+        color: '#ff7b29',
+        emissive: '#ff5e00',
+        emissiveIntensity: 1.6,
+        roughness: 0.4
+      })
+    };
+
+    // =========================================================================
+    // 6. COMPONENT GROUPS & RAYCAST REGISTRY
+    // =========================================================================
+    const componentGroups = {};
+    const clickableMeshes = [];
+
+    function createComponentGroup(id) {
+      const group = new THREE.Group();
+      group.name = id;
+      group.userData.partId = id;
+      scene.add(group);
+      componentGroups[id] = group;
+      return group;
+    }
+
+    function registerMesh(mesh, partId) {
+      mesh.userData.partId = partId;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      clickableMeshes.push(mesh);
+      return mesh;
+    }
+
+    const grpTheatron = createComponentGroup('theatron');
+    const grpOrchestra = createComponentGroup('orchestra');
+    const grpSkene = createComponentGroup('skene');
+    const grpProskenion = createComponentGroup('proskenion');
+    const grpParodoi = createComponentGroup('parodoi');
+    const grpDiazoma = createComponentGroup('diazoma');
+    const grpThymele = createComponentGroup('thymele');
+
+    // =========================================================================
+    // 7. ARCHITECTURAL GEOMETRY CONSTRUCTION
+    // =========================================================================
+
+    // Helper: Polar to Cartesian where angle = 0 points straight along -Z (back center of Theatron)
+    function polarToXZ(radius, angleRad) {
+      return {
+        x: radius * Math.sin(angleRad),
+        z: -radius * Math.cos(angleRad)
+      };
+    }
+
+    // --- A. PELOPONNESIAN HILLSIDE TERRAIN & CYPRESS TREES ---
+    function buildEnvironment() {
+      const envGroup = new THREE.Group();
+      envGroup.name = 'environment';
+      scene.add(envGroup);
+
+      // Sculpted Peloponnesian Hillside Mesh
+      const terrainSize = 190;
+      const segments = 150;
+      const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, segments, segments);
+      terrainGeo.rotateX(-Math.PI / 2);
+
+      const posAttr = terrainGeo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+
+      const colGrass = new THREE.Color('#667b46');
+      const colOlive = new THREE.Color('#848c54');
+      const colOchre = new THREE.Color('#b69e74');
+      const tmpColor = new THREE.Color();
+
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const z = posAttr.getZ(i);
+        const dist = Math.hypot(x, z);
+        const phi = Math.atan2(x, -z); // 0 at -Z, +-PI at +Z
+        const absPhi = Math.abs(phi);
+
+        // Gentle organic rolling waves
+        const undulation =
+          Math.sin(x * 0.065) * Math.cos(z * 0.065) * 1.4 +
+          Math.sin(x * 0.16 + z * 0.12) * 0.45;
+
+        let y = -0.18;
+
+        // 1. Flat sanctuary floor inside Orchestra & Skene courtyard
+        if (dist < 12.2 || (z > -3 && z < 25 && Math.abs(x) < 22)) {
+          y = -0.16;
+        }
+        // 2. Directly beneath the 210-degree Theatron horseshoe (hugs ~0.42m under the stone rows)
+        else if (absPhi <= THREE.MathUtils.degToRad(107) && dist >= 11.5 && dist <= 36.6) {
+          let bowlY = 0;
+          if (dist < 24.76) {
+            const t = (dist - 11.8) / (24.76 - 11.8);
+            bowlY = Math.max(0, t) * 6.84;
+          } else if (dist < 27.16) {
+            bowlY = 6.84;
+          } else {
+            const t = (dist - 27.16) / (36.04 - 27.16);
+            bowlY = 7.99 + Math.min(1, t) * 4.8;
+          }
+          y = bowlY - 0.44;
+        }
+        // 3. Rising Mount Kynortion slope cradling behind and beside the Theatron
+        else {
+          const backFactor = THREE.MathUtils.smoothstep(-z + 12, -10, 75);
+          const radialRise = THREE.MathUtils.smoothstep(dist, 22, 85) * 18.5;
+          const ridge = backFactor * 12.0 + radialRise + undulation;
+
+          // Smooth transition from flat courtyard to hillside
+          const flatBlend = THREE.MathUtils.smoothstep(dist, 16, 34);
+          y = THREE.MathUtils.lerp(-0.18, Math.max(0.2, ridge), flatBlend);
+
+          // Gentle valley slope behind the Skene (+Z)
+          if (z > 24) {
+            const southDrop = THREE.MathUtils.smoothstep(z, 24, 85) * -4.2;
+            y = -0.18 + southDrop + undulation * 0.6;
+          }
+        }
+
+        posAttr.setY(i, y);
+
+        // Vertex color blending: ochre near stonework, Mediterranean green/olive on slopes
+        const stoneProximity = 1.0 - THREE.MathUtils.smoothstep(dist, 20, 44);
+        tmpColor.copy(colGrass).lerp(colOlive, 0.5 + 0.5 * Math.sin(x * 0.11 - z * 0.09));
+        tmpColor.lerp(colOchre, stoneProximity * 0.68);
+        colors[i * 3] = tmpColor.r;
+        colors[i * 3 + 1] = tmpColor.g;
+        colors[i * 3 + 2] = tmpColor.b;
+      }
+
+      terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      terrainGeo.computeVertexNormals();
+
+      const terrainMat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+      terrainMesh.receiveShadow = true;
+      envGroup.add(terrainMesh);
+
+      // Stylized Mediterranean Cypress Trees around the hillside perimeter
+      const cypressPositions = [
+        [-28, -28], [-35, -20], [-40, -10], [-38, 2], [-34, 15],
+        [-22, -36], [-12, -41], [0, -43], [13, -41], [24, -36],
+        [32, -27], [38, -17], [41, -6], [38, 6], [33, 17],
+        [-45, -26], [-18, -48], [16, -49], [44, -24], [28, 25], [-29, 24]
+      ];
+
+      const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 2.2, 8);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: '#594230', roughness: 0.9 });
+
+      const foliageGeo = new THREE.ConeGeometry(1.15, 7.6, 10);
+      const foliageMat = new THREE.MeshStandardMaterial({ color: '#2b4728', roughness: 0.85 });
+
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, cypressPositions.length);
+      const foliageInst = new THREE.InstancedMesh(foliageGeo, foliageMat, cypressPositions.length);
+      trunkInst.castShadow = true;
+      foliageInst.castShadow = true;
+      foliageInst.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+
+      cypressPositions.forEach(([tx, tz], idx) => {
+        // Sample approximate terrain height at (tx, tz)
+        const dist = Math.hypot(tx, tz);
+        const backFactor = THREE.MathUtils.smoothstep(-tz + 12, -10, 75);
+        const radialRise = THREE.MathUtils.smoothstep(dist, 22, 85) * 18.5;
+        const flatBlend = THREE.MathUtils.smoothstep(dist, 16, 34);
+        let ty = THREE.MathUtils.lerp(-0.18, Math.max(0.2, backFactor * 12 + radialRise), flatBlend);
+        if (tz > 20) ty = -0.2;
+
+        const scale = 0.82 + (idx % 5) * 0.13;
+
+        dummy.position.set(tx, ty + 1.0 * scale, tz);
+        dummy.rotation.set(0, idx * 0.7, 0);
+        dummy.scale.set(scale, scale, scale);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(tx, ty + 5.1 * scale, tz);
+        dummy.scale.set(scale, scale * (0.95 + (idx % 3) * 0.12), scale);
+        dummy.updateMatrix();
+        foliageInst.setMatrixAt(idx, dummy.matrix);
+      });
+
+      envGroup.add(trunkInst, foliageInst);
+    }
+
+    // --- B. ORCHESTRA (CIRCULAR PAVED FLOOR + DRAINAGE RING) ---
+    function buildOrchestra() {
+      const R_floor = 10.2;
+      const R_drain_outer = 11.25;
+      const R_curb_outer = 11.65;
+
+      // Main circular stone-paved floor
+      const floorGeo = new THREE.CylinderGeometry(R_floor, R_floor, 0.28, 72);
+      const floorMesh = new THREE.Mesh(floorGeo, materials.orchestraFloor);
+      floorMesh.position.y = -0.12;
+      registerMesh(floorMesh, 'orchestra');
+      grpOrchestra.add(floorMesh);
+
+      // Sunken stone drainage channel (Euripos) ring
+      const drainGeo = new THREE.RingGeometry(R_floor, R_drain_outer, 72);
+      drainGeo.rotateX(-Math.PI / 2);
+      const drainMesh = new THREE.Mesh(drainGeo, materials.limestoneDark);
+      drainMesh.position.y = -0.06;
+      registerMesh(drainMesh, 'orchestra');
+      grpOrchestra.add(drainMesh);
+
+      // Outer white marble perimeter curb ring
+      const curbShape = new THREE.Shape();
+      curbShape.absarc(0, 0, R_curb_outer, 0, Math.PI * 2, false);
+      const curbHole = new THREE.Path();
+      curbHole.absarc(0, 0, R_drain_outer, 0, Math.PI * 2, true);
+      curbShape.holes.push(curbHole);
+
+      const curbGeo = new THREE.ExtrudeGeometry(curbShape, {
+        depth: 0.22,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.03,
+        bevelThickness: 0.03,
+        curveSegments: 72
+      });
+      curbGeo.rotateX(Math.PI / 2);
+      const curbMesh = new THREE.Mesh(curbGeo, materials.marble);
+      curbMesh.position.y = 0.08;
+      registerMesh(curbMesh, 'orchestra');
+      grpOrchestra.add(curbMesh);
+
+      // Stone footbridge slabs spanning the drainage channel at the Parodoi
+      const bridgeAngles = [THREE.MathUtils.degToRad(114), THREE.MathUtils.degToRad(-114)];
+      bridgeAngles.forEach((ang) => {
+        const pos = polarToXZ((R_floor + R_curb_outer) * 0.5, ang);
+        const bridge = new THREE.Mesh(
+          new THREE.BoxGeometry(2.4, 0.16, 1.55),
+          materials.limestone
+        );
+        bridge.position.set(pos.x, 0.01, pos.z);
+        bridge.rotation.y = -ang + Math.PI / 2;
+        registerMesh(bridge, 'orchestra');
+        grpOrchestra.add(bridge);
+      });
+    }
+
+    // --- C. THYMELE (SACRED MARBLE ALTAR OF DIONYSUS AT CENTER) ---
+    function buildThymele() {
+      // 3-stepped circular marble crepidoma plinth
+      const steps = [
+        { r: 1.45, h: 0.14, y: 0.07 },
+        { r: 1.18, h: 0.14, y: 0.21 },
+        { r: 0.92, h: 0.14, y: 0.35 }
+      ];
+      steps.forEach((s) => {
+        const stepMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(s.r, s.r + 0.03, s.h, 32),
+          materials.marble
+        );
+        stepMesh.position.y = s.y;
+        registerMesh(stepMesh, 'thymele');
+        grpThymele.add(stepMesh);
+      });
+
+      // Molded altar base torus
+      const baseTorus = new THREE.Mesh(
+        new THREE.TorusGeometry(0.62, 0.09, 12, 32),
+        materials.marble
+      );
+      baseTorus.rotation.x = Math.PI / 2;
+      baseTorus.position.y = 0.46;
+      registerMesh(baseTorus, 'thymele');
+      grpThymele.add(baseTorus);
+
+      // Fluted cylindrical marble altar body
+      const bodyMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.54, 0.58, 0.92, 24),
+        materials.marble
+      );
+      bodyMesh.position.y = 0.94;
+      registerMesh(bodyMesh, 'thymele');
+      grpThymele.add(bodyMesh);
+
+      // Decorative bronze-gold relief garland ring around altar
+      const garlandRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.565, 0.035, 10, 32),
+        materials.bronze
+      );
+      garlandRing.rotation.x = Math.PI / 2;
+      garlandRing.position.y = 1.05;
+      registerMesh(garlandRing, 'thymele');
+      grpThymele.add(garlandRing);
+
+      // Square sculpted Ionic/Doric altar table cap with corner volutes
+      const capMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.38, 0.18, 1.38),
+        materials.marble
+      );
+      capMesh.position.y = 1.48;
+      registerMesh(capMesh, 'thymele');
+      grpThymele.add(capMesh);
+
+      // Corner scroll bolsters
+      [[-0.58, -0.58], [0.58, -0.58], [-0.58, 0.58], [0.58, 0.58]].forEach(([vx, vz]) => {
+        const volute = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 0.24, 14),
+          materials.marble
+        );
+        volute.rotation.z = Math.PI / 2;
+        volute.position.set(vx, 1.62, vz);
+        registerMesh(volute, 'thymele');
+        grpThymele.add(volute);
+      });
+
+      // Bronze offering brazier & glowing embers on top
+      const brazier = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.26, 0.14, 20),
+        materials.bronze
+      );
+      brazier.position.y = 1.63;
+      registerMesh(brazier, 'thymele');
+      grpThymele.add(brazier);
+
+      const emberBed = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.30, 0.30, 0.04, 16),
+        materials.ember
+      );
+      emberBed.position.y = 1.70;
+      registerMesh(emberBed, 'thymele');
+      grpThymele.add(emberBed);
+    }
+
+    // --- D. THEATRON (KOILON), DIAZOMA & KLIMAKES, AND ANALEMMATA ---
+    function buildTheatronAndDiazoma() {
+      const halfArc = THREE.MathUtils.degToRad(105); // Total 210-degree horseshoe
+      const totalArc = halfArc * 2;
+
+      const seatTransforms = [];
+      const stairTransforms = [];
+
+      // 1. LOWER TIER (18 rows, 12 kerkides, 13 radial klimakes)
+      const lowerRows = 18;
+      const rLowerStart = 11.85;
+      const dRowLower = 0.72;
+      const hRowLower = 0.38;
+      const lowerWedges = 12;
+      const lowerStairWidthMeters = 0.88;
+
+      for (let r = 0; r < lowerRows; r++) {
+        const R = rLowerStart + r * dRowLower;
+        const Y = r * hRowLower;
+        const stairHalfAngle = (lowerStairWidthMeters * 0.5) / R;
+        const wedgeStepAngle = totalArc / lowerWedges;
+
+        // Radial Klimakes (13 stairways at wedge boundaries)
+        for (let s = 0; s <= lowerWedges; s++) {
+          const sAngle = -halfArc + s * wedgeStepAngle;
+          // Two half-steps per row rise for realistic walkable stairs
+          for (let sub = 0; sub < 2; sub++) {
+            const subR = R - dRowLower * 0.25 + sub * (dRowLower * 0.5);
+            const subY = Y + (sub + 1) * (hRowLower * 0.5);
+            const pos = polarToXZ(subR, sAngle);
+            stairTransforms.push({
+              x: pos.x,
+              y: subY - hRowLower * 0.25,
+              z: pos.z,
+              rotY: -sAngle,
+              w: lowerStairWidthMeters,
+              h: hRowLower * 0.5,
+              d: dRowLower * 0.52
+            });
+          }
+        }
+
+        // Curved Limestone Bench Blocks inside each of the 12 Kerkides
+        for (let k = 0; k < lowerWedges; k++) {
+          const aStart = -halfArc + k * wedgeStepAngle + (k === 0 ? 0.012 : stairHalfAngle);
+          const aEnd = -halfArc + (k + 1) * wedgeStepAngle - (k === lowerWedges - 1 ? 0.012 : stairHalfAngle);
+          const span = aEnd - aStart;
+          const arcLen = span * R;
+          const blockCount = Math.max(2, Math.round(arcLen / 1.15));
+          const stepAng = span / blockCount;
+
+          for (let b = 0; b < blockCount; b++) {
+            const ang = aStart + (b + 0.5) * stepAng;
+            const blockW = stepAng * R * 0.985;
+            const pos = polarToXZ(R, ang);
+            seatTransforms.push({
+              x: pos.x,
+              y: Y + hRowLower * 0.5,
+              z: pos.z,
+              rotY: -ang,
+              w: blockW,
+              h: hRowLower,
+              d: dRowLower * 0.96
+            });
+          }
+        }
+      }
+
+      // 2. DIAZOMA (HORIZONTAL WALKWAY + PODIUM WALL)
+      const rDiazomaIn = rLowerStart + lowerRows * dRowLower - 0.32; // ~24.49
+      const rDiazomaOut = rDiazomaIn + 2.55; // ~27.04
+      const yDiazoma = lowerRows * hRowLower; // 6.84
+
+      // Extruded horseshoe walkway floor
+      const diazomaShape = new THREE.Shape();
+      // Note: Shape coordinates (x, y) map to (X, -Z) after rotateX(-PI/2), let's build cleanly via ring segments
+      const diazomaGeo = new THREE.RingGeometry(rDiazomaIn, rDiazomaOut, 84, 1, Math.PI / 2 - halfArc, totalArc);
+      diazomaGeo.rotateX(-Math.PI / 2);
+      // RingGeometry angle 0 is +X; rotating Y by +PI/2 aligns center of arc with -Z!
+      diazomaGeo.rotateY(Math.PI / 2);
+
+      const diazomaMesh = new THREE.Mesh(diazomaGeo, materials.limestone);
+      diazomaMesh.position.y = yDiazoma + 0.02;
+      registerMesh(diazomaMesh, 'diazoma');
+      grpDiazoma.add(diazomaMesh);
+
+      // Curved Podium Backrest Wall at outer edge of Diazoma
+      const podiumHeight = 1.15;
+      const podiumSegments = 72;
+      for (let i = 0; i < podiumSegments; i++) {
+        const a0 = -halfArc + (i / podiumSegments) * totalArc;
+        const a1 = -halfArc + ((i + 1) / podiumSegments) * totalArc;
+        const aMid = (a0 + a1) * 0.5;
+        const rWall = rDiazomaOut - 0.22;
+        const segW = (a1 - a0) * rWall * 1.03;
+        const pos = polarToXZ(rWall, aMid);
+
+        const wallBlock = new THREE.Mesh(
+          new THREE.BoxGeometry(segW, podiumHeight, 0.36),
+          materials.limestoneDark
+        );
+        wallBlock.position.set(pos.x, yDiazoma + podiumHeight * 0.5, pos.z);
+        wallBlock.rotation.y = -aMid;
+        registerMesh(wallBlock, 'diazoma');
+        grpDiazoma.add(wallBlock);
+
+        // Molded coping cap on top of Diazoma wall
+        const capBlock = new THREE.Mesh(
+          new THREE.BoxGeometry(segW * 1.01, 0.14, 0.46),
+          materials.marble
+        );
+        capBlock.position.set(pos.x, yDiazoma + podiumHeight + 0.06, pos.z);
+        capBlock.rotation.y = -aMid;
+        registerMesh(capBlock, 'diazoma');
+        grpDiazoma.add(capBlock);
+      }
+
+      // 3. UPPER TIER (SUMMA CAVEA: 12 rows, 22 kerkides, 23 radial klimakes)
+      const upperRows = 12;
+      const rUpperStart = rDiazomaOut + 0.35;
+      const dRowUpper = 0.74;
+      const hRowUpper = 0.40;
+      const yUpperStart = yDiazoma + podiumHeight;
+      const upperWedges = 22;
+      const upperStairWidthMeters = 0.84;
+
+      for (let r = 0; r < upperRows; r++) {
+        const R = rUpperStart + r * dRowUpper;
+        const Y = yUpperStart + r * hRowUpper;
+        const stairHalfAngle = (upperStairWidthMeters * 0.5) / R;
+        const wedgeStepAngle = totalArc / upperWedges;
+
+        // 23 Upper Klimakes
+        for (let s = 0; s <= upperWedges; s++) {
+          const sAngle = -halfArc + s * wedgeStepAngle;
+          for (let sub = 0; sub < 2; sub++) {
+            const subR = R - dRowUpper * 0.25 + sub * (dRowUpper * 0.5);
+            const subY = Y + (sub + 1) * (hRowUpper * 0.5);
+            const pos = polarToXZ(subR, sAngle);
+            stairTransforms.push({
+              x: pos.x,
+              y: subY - hRowUpper * 0.25,
+              z: pos.z,
+              rotY: -sAngle,
+              w: upperStairWidthMeters,
+              h: hRowUpper * 0.5,
+              d: dRowUpper * 0.52
+            });
+          }
+        }
+
+        // Upper Kerkides Limestone Benches
+        for (let k = 0; k < upperWedges; k++) {
+          const aStart = -halfArc + k * wedgeStepAngle + (k === 0 ? 0.01 : stairHalfAngle);
+          const aEnd = -halfArc + (k + 1) * wedgeStepAngle - (k === upperWedges - 1 ? 0.01 : stairHalfAngle);
+          const span = aEnd - aStart;
+          const arcLen = span * R;
+          const blockCount = Math.max(2, Math.round(arcLen / 1.15));
+          const stepAng = span / blockCount;
+
+          for (let b = 0; b < blockCount; b++) {
+            const ang = aStart + (b + 0.5) * stepAng;
+            const blockW = stepAng * R * 0.985;
+            const pos = polarToXZ(R, ang);
+            seatTransforms.push({
+              x: pos.x,
+              y: Y + hRowUpper * 0.5,
+              z: pos.z,
+              rotY: -ang,
+              w: blockW,
+              h: hRowUpper,
+              d: dRowUpper * 0.96
+            });
+          }
+        }
+      }
+
+      // Upper Gallery Crown & Perimeter Parapet Wall
+      const rTop = rUpperStart + upperRows * dRowUpper;
+      const yTop = yUpperStart + upperRows * hRowUpper;
+      const crownWalk = new THREE.RingGeometry(rTop - 0.35, rTop + 1.2, 84, 1, Math.PI / 2 - halfArc, totalArc);
+      crownWalk.rotateX(-Math.PI / 2);
+      crownWalk.rotateY(Math.PI / 2);
+      const crownMesh = new THREE.Mesh(crownWalk, materials.limestone);
+      crownMesh.position.y = yTop;
+      registerMesh(crownMesh, 'theatron');
+      grpTheatron.add(crownMesh);
+
+      for (let i = 0; i < 76; i++) {
+        const a0 = -halfArc + (i / 76) * totalArc;
+        const a1 = -halfArc + ((i + 1) / 76) * totalArc;
+        const aMid = (a0 + a1) * 0.5;
+        const rWall = rTop + 1.05;
+        const segW = (a1 - a0) * rWall * 1.03;
+        const pos = polarToXZ(rWall, aMid);
+        const parapet = new THREE.Mesh(
+          new THREE.BoxGeometry(segW, 0.95, 0.42),
+          materials.limestoneDark
+        );
+        parapet.position.set(pos.x, yTop + 0.47, pos.z);
+        parapet.rotation.y = -aMid;
+        registerMesh(parapet, 'theatron');
+        grpTheatron.add(parapet);
+      }
+
+      // Build InstancedMesh for all Limestone Seat Blocks (1 draw call!)
+      const unitBox = new THREE.BoxGeometry(1, 1, 1);
+      const seatInst = new THREE.InstancedMesh(unitBox, materials.limestoneInstanced, seatTransforms.length);
+      const dummy = new THREE.Object3D();
+      const tintColor = new THREE.Color();
+
+      seatTransforms.forEach((t, idx) => {
+        dummy.position.set(t.x, t.y, t.z);
+        dummy.rotation.set(0, t.rotY, 0);
+        dummy.scale.set(t.w, t.h, t.d);
+        dummy.updateMatrix();
+        seatInst.setMatrixAt(idx, dummy.matrix);
+
+        // Subtle warm mineral variation per limestone block
+        const v = 0.94 + ((idx * 37) % 13) * 0.008;
+        tintColor.setRGB(v, v * 0.99, v * 0.96);
+        seatInst.setColorAt(idx, tintColor);
+      });
+      seatInst.instanceMatrix.needsUpdate = true;
+      if (seatInst.instanceColor) seatInst.instanceColor.needsUpdate = true;
+      registerMesh(seatInst, 'theatron');
+      grpTheatron.add(seatInst);
+
+      // Build InstancedMesh for all Radial Klimakes Steps (1 draw call!)
+      const stairInst = new THREE.InstancedMesh(unitBox, materials.marble, stairTransforms.length);
+      stairTransforms.forEach((t, idx) => {
+        dummy.position.set(t.x, t.y, t.z);
+        dummy.rotation.set(0, t.rotY, 0);
+        dummy.scale.set(t.w, t.h, t.d);
+        dummy.updateMatrix();
+        stairInst.setMatrixAt(idx, dummy.matrix);
+      });
+      stairInst.instanceMatrix.needsUpdate = true;
+      registerMesh(stairInst, 'diazoma');
+      grpDiazoma.add(stairInst);
+
+      // 4. ANALEMMATA (STEPPED ASHLAR RETAINING WALLS FLANKING OPEN ENDS AT +-105 DEG)
+      [-halfArc, halfArc].forEach((endAngle, sideIdx) => {
+        const sign = sideIdx === 0 ? -1 : 1; // Outward perpendicular offset
+        const wallCourses = 16;
+        const rMin = 11.5;
+        const rMax = rTop + 1.25;
+        const dr = (rMax - rMin) / wallCourses;
+
+        for (let c = 0; c < wallCourses; c++) {
+          const rMid = rMin + (c + 0.5) * dr;
+          // Match exact elevation profile of the bowl at rMid
+          let topY = 0;
+          if (rMid < rDiazomaIn) {
+            topY = ((rMid - rLowerStart) / (rDiazomaIn - rLowerStart)) * yDiazoma + 0.65;
+          } else if (rMid < rDiazomaOut) {
+            topY = yDiazoma + 0.85;
+          } else {
+            topY = yUpperStart + ((rMid - rUpperStart) / (rTop - rUpperStart)) * (yTop - yUpperStart) + 0.95;
+          }
+          topY = Math.max(1.3, topY);
+
+          const pos = polarToXZ(rMid, endAngle);
+          // Shift slightly outward so it cleanly frames the end seats
+          const perpAngle = endAngle + sign * (Math.PI / 2);
+          const wx = pos.x + Math.sin(perpAngle) * 0.48;
+          const wz = pos.z - Math.cos(perpAngle) * 0.48;
+
+          const pier = new THREE.Mesh(
+            new THREE.BoxGeometry(0.85, topY, dr * 1.04),
+            materials.limestoneDark
+          );
+          pier.position.set(wx, topY * 0.5, wz);
+          pier.rotation.y = -endAngle;
+          registerMesh(pier, 'theatron');
+          grpTheatron.add(pier);
+
+          // Coping cap on each stepped retaining wall block
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(0.98, 0.16, dr * 1.06),
+            materials.marble
+          );
+          cap.position.set(wx, topY + 0.08, wz);
+          cap.rotation.y = -endAngle;
+          registerMesh(cap, 'theatron');
+          grpTheatron.add(cap);
+        }
+      });
+    }
+
+    // --- E. PROSKENION (RAISED STAGE PLATFORM & COLONNADE) ---
+    function buildProskenion() {
+      const width = 20.6;
+      const depth = 3.4;
+      const height = 3.25;
+      const zCenter = 13.5; // Front edge at z = 11.8, back meets Skene at z = 15.2
+
+      // Molded stone stylobate base
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.5, 0.32, depth + 0.4),
+        materials.marble
+      );
+      base.position.set(0, 0.16, zCenter);
+      registerMesh(base, 'proskenion');
+      grpProskenion.add(base);
+
+      // Recessed scenic panel wall (Pinakes) behind the colonnade
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(width - 0.6, height - 0.65, depth - 0.55),
+        materials.pinaxPainted
+      );
+      backWall.position.set(0, 0.32 + (height - 0.65) * 0.5, zCenter + 0.18);
+      registerMesh(backWall, 'proskenion');
+      grpProskenion.add(backWall);
+
+      // Central Proskenion doorway (Thyroma)
+      const doorFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 2.35, 0.45),
+        materials.marble
+      );
+      doorFrame.position.set(0, 0.32 + 1.175, zCenter - depth * 0.5 + 0.32);
+      registerMesh(doorFrame, 'proskenion');
+      grpProskenion.add(doorFrame);
+
+      const doorLeaf = new THREE.Mesh(
+        new THREE.BoxGeometry(1.65, 2.15, 0.25),
+        materials.timber
+      );
+      doorLeaf.position.set(0, 0.32 + 1.075, zCenter - depth * 0.5 + 0.36);
+      registerMesh(doorLeaf, 'proskenion');
+      grpProskenion.add(doorLeaf);
+
+      // 12 Fluted Ionic/Doric Colonnade Columns across the front of the Proskenion
+      const colCount = 12;
+      const colH = 2.48;
+      const colGeo = new THREE.CylinderGeometry(0.19, 0.23, colH, 16);
+      const capGeo = new THREE.BoxGeometry(0.56, 0.18, 0.56);
+
+      for (let i = 0; i < colCount; i++) {
+        const t = i / (colCount - 1);
+        const cx = THREE.MathUtils.lerp(-width * 0.5 + 0.55, width * 0.5 - 0.55, t);
+        // Leave slightly wider central bay for the stage door
+        const adjustedX = Math.abs(cx) < 1.1 ? cx * 1.35 : cx;
+        const cz = zCenter - depth * 0.5 + 0.24;
+
+        const col = new THREE.Mesh(colGeo, materials.marble);
+        col.position.set(adjustedX, 0.32 + colH * 0.5, cz);
+        registerMesh(col, 'proskenion');
+        grpProskenion.add(col);
+
+        const cap = new THREE.Mesh(capGeo, materials.marble);
+        cap.position.set(adjustedX, 0.32 + colH + 0.09, cz);
+        registerMesh(cap, 'proskenion');
+        grpProskenion.add(cap);
+      }
+
+      // Stone Architrave & Cornice crowning the Proskenion
+      const architrave = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.35, 0.38, depth + 0.35),
+        materials.limestone
+      );
+      architrave.position.set(0, height - 0.15, zCenter);
+      registerMesh(architrave, 'proskenion');
+      grpProskenion.add(architrave);
+
+      // Heavy Cypress Timber Stage Decking (Logeion) on top
+      const stageDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(width, 0.14, depth),
+        materials.timber
+      );
+      stageDeck.position.set(0, height + 0.08, zCenter);
+      registerMesh(stageDeck, 'proskenion');
+      grpProskenion.add(stageDeck);
+    }
+
+    // --- F. SKENE (MULTI-STORY SCENIC BUILDING, PEDIMENT & PARASKENIA) ---
+    function buildSkene() {
+      const skeneW = 22.8;
+      const skeneD = 6.2;
+      const zCenter = 18.3; // Front at z = 15.2 (meets back of Proskenion)
+
+      // Ground Story Masonry Core (y = 0 to 3.4)
+      const groundCore = new THREE.Mesh(
+        new THREE.BoxGeometry(skeneW, 3.4, skeneD),
+        materials.limestone
+      );
+      groundCore.position.set(0, 1.7, zCenter);
+      registerMesh(groundCore, 'skene');
+      grpSkene.add(groundCore);
+
+      // Projecting Paraskenia Side Wings flanking the Proskenion
+      [-11.2, 11.2].forEach((wingX) => {
+        const wing = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 6.8, 3.6),
+          materials.limestone
+        );
+        wing.position.set(wingX, 3.4, 13.6);
+        registerMesh(wing, 'skene');
+        grpSkene.add(wing);
+
+        // Wing front pilasters
+        const pilaster = new THREE.Mesh(
+          new THREE.BoxGeometry(2.36, 0.35, 3.76),
+          materials.marble
+        );
+        pilaster.position.set(wingX, 6.85, 13.6);
+        registerMesh(pilaster, 'skene');
+        grpSkene.add(pilaster);
+      });
+
+      // Upper Story (Episkenion, y = 3.4 to 7.9)
+      const upperCore = new THREE.Mesh(
+        new THREE.BoxGeometry(skeneW - 0.6, 4.5, skeneD - 0.4),
+        materials.limestone
+      );
+      upperCore.position.set(0, 3.4 + 2.25, zCenter + 0.2);
+      registerMesh(upperCore, 'skene');
+      grpSkene.add(upperCore);
+
+      // Upper Story Grand Colonnade across front facade (z = 15.35)
+      const upperCols = 10;
+      const uColH = 3.55;
+      const uColGeo = new THREE.CylinderGeometry(0.24, 0.29, uColH, 18);
+      for (let i = 0; i < upperCols; i++) {
+        const t = i / (upperCols - 1);
+        const cx = THREE.MathUtils.lerp(-9.6, 9.6, t);
+        const col = new THREE.Mesh(uColGeo, materials.marble);
+        col.position.set(cx, 3.4 + uColH * 0.5, 15.35);
+        registerMesh(col, 'skene');
+        grpSkene.add(col);
+
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.72, 0.22, 0.72),
+          materials.marble
+        );
+        cap.position.set(cx, 3.4 + uColH + 0.11, 15.35);
+        registerMesh(cap, 'skene');
+        grpSkene.add(cap);
+      }
+
+      // Three Theatrical Doorways opening onto the Proskenion Stage Deck (y = 3.35)
+      const doors = [
+        { x: 0, w: 2.3, h: 3.1, royal: true },      // Porta Regia (Royal Entrance)
+        { x: -5.4, w: 1.65, h: 2.6, royal: false }, // Left Porta Hospitalis
+        { x: 5.4, w: 1.65, h: 2.6, royal: false }   // Right Porta Hospitalis
+      ];
+
+      doors.forEach((d) => {
+        const surround = new THREE.Mesh(
+          new THREE.BoxGeometry(d.w + 0.48, d.h + 0.28, 0.42),
+          materials.marble
+        );
+        surround.position.set(d.x, 3.35 + (d.h + 0.28) * 0.5, 15.35);
+        registerMesh(surround, 'skene');
+        grpSkene.add(surround);
+
+        const timberDoor = new THREE.Mesh(
+          new THREE.BoxGeometry(d.w, d.h, 0.24),
+          materials.timber
+        );
+        timberDoor.position.set(d.x, 3.35 + d.h * 0.5, 15.44);
+        registerMesh(timberDoor, 'skene');
+        grpSkene.add(timberDoor);
+
+        if (d.royal) {
+          // Bronze door bosses & mini lintel hood
+          const hood = new THREE.Mesh(
+            new THREE.BoxGeometry(d.w + 0.85, 0.24, 0.65),
+            materials.marble
+          );
+          hood.position.set(d.x, 3.35 + d.h + 0.36, 15.28);
+          registerMesh(hood, 'skene');
+          grpSkene.add(hood);
+        }
+      });
+
+      // Classical Entablature (Architrave + Triglyph Frieze + Cornice) at y = 7.9
+      const entablature = new THREE.Mesh(
+        new THREE.BoxGeometry(skeneW + 0.4, 0.78, skeneD + 0.4),
+        materials.marble
+      );
+      entablature.position.set(0, 8.15, zCenter);
+      registerMesh(entablature, 'skene');
+      grpSkene.add(entablature);
+
+      // Carved Triglyphs along the front frieze
+      for (let tx = -10.5; tx <= 10.5; tx += 1.5) {
+        const triglyph = new THREE.Mesh(
+          new THREE.BoxGeometry(0.38, 0.42, 0.16),
+          materials.limestoneDark
+        );
+        triglyph.position.set(tx, 8.16, 15.14);
+        registerMesh(triglyph, 'skene');
+        grpSkene.add(triglyph);
+      }
+
+      // Triangular Classical Pediment (Front & Back) + Pitched Terracotta Roof
+      const pedW = skeneW + 0.6;
+      const pedH = 2.45;
+      const pedShape = new THREE.Shape();
+      pedShape.moveTo(-pedW * 0.5, 0);
+      pedShape.lineTo(pedW * 0.5, 0);
+      pedShape.lineTo(0, pedH);
+      pedShape.closePath();
+
+      const pedGeo = new THREE.ExtrudeGeometry(pedShape, {
+        depth: skeneD + 0.3,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.08,
+        bevelThickness: 0.08
+      });
+      const pedimentMesh = new THREE.Mesh(pedGeo, materials.limestone);
+      pedimentMesh.position.set(0, 8.54, zCenter - (skeneD + 0.3) * 0.5);
+      registerMesh(pedimentMesh, 'skene');
+      grpSkene.add(pedimentMesh);
+
+      // Sloped Terracotta Roof Slabs
+      const slopeLen = Math.hypot(pedW * 0.5 + 0.4, pedH);
+      const slopeAngle = Math.atan2(pedH, pedW * 0.5);
+
+      [-1, 1].forEach((side) => {
+        const roofSlab = new THREE.Mesh(
+          new THREE.BoxGeometry(slopeLen, 0.22, skeneD + 0.8),
+          materials.terracotta
+        );
+        roofSlab.position.set(
+          side * (pedW * 0.25),
+          8.54 + pedH * 0.5 + 0.14,
+          zCenter
+        );
+        roofSlab.rotation.z = -side * slopeAngle;
+        registerMesh(roofSlab, 'skene');
+        grpSkene.add(roofSlab);
+      });
+
+      // Central & Corner Acroteria Finials on the Pediment
+      [[0, 8.54 + pedH + 0.38], [-pedW * 0.49, 8.75], [pedW * 0.49, 8.75]].forEach(([ax, ay]) => {
+        const acroterion = new THREE.Mesh(
+          new THREE.ConeGeometry(0.28, 0.65, 8),
+          materials.marble
+        );
+        acroterion.position.set(ax, ay, 15.25);
+        registerMesh(acroterion, 'skene');
+        grpSkene.add(acroterion);
+      });
+    }
+
+    // --- G. PARODOI / EISODOI (MONUMENTAL ENTRANCE PASSAGEWAYS & STONE PORTALS) ---
+    function buildParodoi() {
+      // Positioned in the open corridors between the Analemmata (+-105 deg) and the Skene/Paraskenia wings
+      [-1, 1].forEach((side) => {
+        const portalGroup = new THREE.Group();
+
+        // Stone-paved ceremonial walkway floor leading into the Orchestra
+        const walkway = new THREE.Mesh(
+          new THREE.BoxGeometry(5.8, 0.16, 3.6),
+          materials.limestone
+        );
+        walkway.position.set(side * 13.8, 0.02, 8.6);
+        walkway.rotation.y = side * THREE.MathUtils.degToRad(16);
+        registerMesh(walkway, 'parodoi');
+        portalGroup.add(walkway);
+
+        // Monumental Stone Gateway Portal (Two Corinthian/Doric Pylons + Lintel Entablature)
+        const gateX = side * 13.8;
+        const gateZ = 8.6;
+        const gateRotY = side * THREE.MathUtils.degToRad(16);
+
+        const gateFrame = new THREE.Group();
+        gateFrame.position.set(gateX, 0, gateZ);
+        gateFrame.rotation.y = gateRotY;
+
+        // Inner & outer stone portal piers
+        [-1.65, 1.65].forEach((pz) => {
+          const plinth = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.45, 1.15),
+            materials.marble
+          );
+          plinth.position.set(0, 0.225, pz);
+          registerMesh(plinth, 'parodoi');
+          gateFrame.add(plinth);
+
+          const pier = new THREE.Mesh(
+            new THREE.BoxGeometry(0.88, 3.6, 0.88),
+            materials.limestone
+          );
+          pier.position.set(0, 0.45 + 1.8, pz);
+          registerMesh(pier, 'parodoi');
+          gateFrame.add(pier);
+
+          // Engaged half-column on inner face of portal pier
+          const engagedCol = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.22, 0.25, 3.6, 14),
+            materials.marble
+          );
+          engagedCol.position.set(0, 0.45 + 1.8, pz - Math.sign(pz) * 0.42);
+          registerMesh(engagedCol, 'parodoi');
+          gateFrame.add(engagedCol);
+
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(1.06, 0.28, 1.06),
+            materials.marble
+          );
+          cap.position.set(0, 4.18, pz);
+          registerMesh(cap, 'parodoi');
+          gateFrame.add(cap);
+        });
+
+        // Monumental Stone Lintel & Cornice spanning the Parodos archway
+        const lintel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 0.56, 4.65),
+          materials.marble
+        );
+        lintel.position.set(0, 4.58, 0);
+        registerMesh(lintel, 'parodoi');
+        gateFrame.add(lintel);
+
+        const cornice = new THREE.Mesh(
+          new THREE.BoxGeometry(1.32, 0.24, 4.95),
+          materials.limestoneDark
+        );
+        cornice.position.set(0, 4.96, 0);
+        registerMesh(cornice, 'parodoi');
+        gateFrame.add(cornice);
+
+        portalGroup.add(gateFrame);
+        grpParodoi.add(portalGroup);
+      });
+    }
+
+    // Build all architectural & environmental layers
+    buildEnvironment();
+    buildOrchestra();
+    buildThymele();
+    buildTheatronAndDiazoma();
+    buildProskenion();
+    buildSkene();
+    buildParodoi();
+
+    // =========================================================================
+    // 8. ACOUSTICS WAVE SIMULATION SYSTEM (3D EXPANDING SOUND RINGS)
+    // =========================================================================
+    const acousticsGroup = new THREE.Group();
+    acousticsGroup.visible = false;
+    scene.add(acousticsGroup);
+
+    const waveRings = [];
+    const ringCount = 5;
+
+    for (let i = 0; i < ringCount; i++) {
+      // 230-degree arc ring matching the amphitheater acoustic propagation cone
+      const ringGeo = new THREE.TorusGeometry(1, 0.045, 12, 84, THREE.MathUtils.degToRad(235));
+      ringGeo.rotateX(Math.PI / 2);
+      // Orient open arc toward +Z so the sound wavefront sweeps across the -Z Theatron
+      ringGeo.rotateY(THREE.MathUtils.degToRad(-27.5));
+
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color('#38bdf8'),
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      ringMesh.position.set(0, 0.8, 0);
+      acousticsGroup.add(ringMesh);
+      waveRings.push({
+        mesh: ringMesh,
+        mat: ringMat,
+        phase: i / ringCount
+      });
+    }
+
+    // Gentle Web Audio synthesis chime when Acoustics mode is enabled
+    function playAcousticResonanceChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const freqs = [293.66, 440.0, 587.33]; // D4 - A4 - D5 pure fifth harmonic
+
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.035, now + idx * 0.08 + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 1.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 1.6);
+        });
+      } catch (e) {
+        // Ignore if browser blocks audio context
+      }
+    }
+
+    // =========================================================================
+    // 9. INTERACTIVE HOTSPOTS, SELECTION HIGHLIGHT & CAMERA FLY-TO ENGINE
+    // =========================================================================
+    const hotspotsLayer = document.getElementById('hotspots-layer');
+    const hotspotElements = {};
+    let hotspotsVisible = true;
+    let selectedPartId = 'overview';
+    let acousticsActive = false;
+    let lightingMode = 'midday'; // 'midday' | 'sunset'
+
+    // Camera smooth fly-to interpolation state
+    const cameraAnim = {
+      active: false,
+      progress: 0,
+      duration: 1.15,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3()
+    };
+
+    function flyCameraTo(pos, target) {
+      cameraAnim.startPos.copy(camera.position);
+      cameraAnim.endPos.copy(pos);
+      cameraAnim.startTarget.copy(controls.target);
+      cameraAnim.endTarget.copy(target);
+      cameraAnim.progress = 0;
+      cameraAnim.active = true;
+    }
+
+    // Cancel auto-fly if the user manually grabs OrbitControls
+    controls.addEventListener('start', () => {
+      cameraAnim.active = false;
+    });
+
+    // Create 3D Floating Hotspot DOM Badges
+    ARCHITECTURAL_PARTS.forEach((part) => {
+      const anchor = document.createElement('div');
+      anchor.className = 'hotspot-anchor';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hotspot-btn';
+      btn.setAttribute('aria-label', `${part.num}. ${part.title}`);
+      btn.innerHTML = `
+        <span class="hotspot-pulse"></span>
+        <span class="hotspot-num">${part.num}</span>
+        <span class="hotspot-label">${part.title}</span>
+      `;
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectArchitecturalPart(part.id);
+      });
+
+      anchor.appendChild(btn);
+      hotspotsLayer.appendChild(anchor);
+      hotspotElements[part.id] = { anchor, btn, pos: part.hotspotPos };
+    });
+
+    // Populate Sidebar Component Quick-Selector Buttons
+    const componentListEl = document.getElementById('component-list');
+    const listButtons = {};
+
+    ARCHITECTURAL_PARTS.forEach((part) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-full text-left px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-amber-400/15 border border-white/10 hover:border-amber-300/40 flex items-center justify-between gap-2 transition cursor-pointer';
+      btn.innerHTML = `
+        <span class="flex items-center gap-2.5 min-w-0">
+          <span class="w-5 h-5 rounded-md bg-amber-400/20 text-amber-200 text-[11px] font-bold flex items-center justify-center shrink-0">${part.num}</span>
+          <span class="text-xs font-medium text-stone-100 truncate">${part.title}</span>
+        </span>
+        <span class="text-[11px] text-stone-400 truncate max-w-[115px] hidden sm:inline">${part.greek.split('/')[0].trim()}</span>
+      `;
+      btn.addEventListener('click', () => selectArchitecturalPart(part.id));
+      componentListEl.appendChild(btn);
+      listButtons[part.id] = btn;
+    });
+
+    // Update UI Inspector & Highlight 3D Meshes
+    function selectArchitecturalPart(partId, shouldFly = true) {
+      selectedPartId = partId;
+      const data = partId === 'overview'
+        ? OVERVIEW_DATA
+        : ARCHITECTURAL_PARTS.find((p) => p.id === partId) || OVERVIEW_DATA;
+
+      // Update Inspector Text
+      document.getElementById('inspector-badge').textContent = data.num;
+      document.getElementById('inspector-greek').textContent = data.greek;
+      document.getElementById('inspector-title').textContent = data.title;
+      document.getElementById('inspector-etymology').textContent = data.etymology;
+      document.getElementById('inspector-purpose').textContent = data.purpose;
+      document.getElementById('inspector-materials').textContent = data.materials;
+      document.getElementById('inspector-engineering').textContent = data.engineering;
+
+      // Update Guided Tour Progress Label
+      const tourIdx = ARCHITECTURAL_PARTS.findIndex((p) => p.id === partId);
+      document.getElementById('tour-progress').textContent =
+        tourIdx === -1 ? 'Overview' : `Part ${tourIdx + 1} of ${ARCHITECTURAL_PARTS.length}`;
+
+      // Highlight active Hotspot & Sidebar Item
+      Object.entries(hotspotElements).forEach(([id, el]) => {
+        el.btn.classList.toggle('selected', id === partId);
+      });
+
+      Object.entries(listButtons).forEach(([id, btn]) => {
+        if (id === partId) {
+          btn.classList.add('bg-amber-400/20', 'border-amber-300/60');
+          btn.classList.remove('bg-white/[0.04]', 'border-white/10');
+        } else {
+          btn.classList.remove('bg-amber-400/20', 'border-amber-300/60');
+          btn.classList.add('bg-white/[0.04]', 'border-white/10');
+        }
+      });
+
+      // Expand mobile drawer automatically when user clicks a structure
+      const bodyEl = document.getElementById('inspector-body');
+      if (bodyEl.classList.contains('hidden')) {
+        bodyEl.classList.remove('hidden');
+        document.getElementById('drawer-chevron').textContent = '▾';
+      }
+
+      if (shouldFly) {
+        flyCameraTo(data.cameraPos, data.cameraTarget);
+      }
+    }
+
+    // Subtle Emissive Highlight Update in Animation Loop
+    // Clone shared materials per group only when needed so highlighting one part never bleeds into others
+    const groupMaterialsMap = {};
+    Object.entries(componentGroups).forEach(([partId, group]) => {
+      const clonedMats = new Set();
+      group.traverse((child) => {
+        if (child.isMesh && child.material && child.material !== materials.ember) {
+          if (!child.userData._clonedMat) {
+            child.material = child.material.clone();
+            child.userData._clonedMat = true;
+          }
+          clonedMats.add(child.material);
+        }
+      });
+      groupMaterialsMap[partId] = Array.from(clonedMats);
+    });
+
+    function updateMeshHighlights(elapsedTime) {
+      const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * 3.4);
+      Object.entries(groupMaterialsMap).forEach(([partId, mats]) => {
+        const isSelected = partId === selectedPartId;
+        mats.forEach((mat) => {
+          if (isSelected) {
+            mat.emissive.set('#d98a26');
+            mat.emissiveIntensity = 0.14 + pulse * 0.11;
+          } else {
+            mat.emissive.set('#000000');
+            mat.emissiveIntensity = 0;
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 10. DIRECT 3D RAYCAST CLICKING (DISTINGUISHED FROM ORBIT DRAGGING)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerDownPos = new THREE.Vector2();
+    const pointerNdc = new THREE.Vector2();
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos.set(e.clientX, e.clientY);
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 6) return; // Ignore orbit/pan drags
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.partId) {
+        selectArchitecturalPart(hits[0].object.userData.partId);
+      }
+    });
+
+    // Subtle pointer cursor feedback on hover
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    });
+
+    // =========================================================================
+    // 11. UI CONTROLS & EVENT LISTENERS
+    // =========================================================================
+
+    // Guided Tour Previous / Next Buttons
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      const idx = ARCHITECTURAL_PARTS.findIndex((p) => p.id === selectedPartId);
+      if (idx <= 0) {
+        selectArchitecturalPart(ARCHITECTURAL_PARTS[ARCHITECTURAL_PARTS.length - 1].id);
+      } else {
+        selectArchitecturalPart(ARCHITECTURAL_PARTS[idx - 1].id);
+      }
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const idx = ARCHITECTURAL_PARTS.findIndex((p) => p.id === selectedPartId);
+      if (idx === -1 || idx >= ARCHITECTURAL_PARTS.length - 1) {
+        selectArchitecturalPart(ARCHITECTURAL_PARTS[0].id);
+      } else {
+        selectArchitecturalPart(ARCHITECTURAL_PARTS[idx + 1].id);
+      }
+    });
+
+    // Reset Overview Button
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      selectArchitecturalPart('overview', true);
+    });
+
+    // Acoustics Simulation Toggle
+    const btnAcoustics = document.getElementById('btn-acoustics');
+    const acousticsCard = document.getElementById('acoustics-card');
+
+    function setAcousticsState(active) {
+      acousticsActive = active;
+      acousticsGroup.visible = active;
+      btnAcoustics.classList.toggle('active-mode', active);
+      acousticsCard.classList.toggle('hidden', !active);
+      if (active) {
+        playAcousticResonanceChime();
+      }
+    }
+
+    btnAcoustics.addEventListener('click', () => setAcousticsState(!acousticsActive));
+    document.getElementById('btn-close-acoustics').addEventListener('click', () => setAcousticsState(false));
+
+    // Lighting Preset Toggle ("Midday Agora" <-> "Dionysia Sunset")
+    const btnLighting = document.getElementById('btn-lighting');
+    const lightingLabel = document.getElementById('lighting-label');
+
+    btnLighting.addEventListener('click', () => {
+      lightingMode = lightingMode === 'midday' ? 'sunset' : 'midday';
+      if (lightingMode === 'sunset') {
+        lightingLabel.textContent = 'Dionysia Sunset';
+        btnLighting.classList.add('active-mode');
+
+        skyMat.uniforms.topColor.value.set('#232b54');
+        skyMat.uniforms.midColor.value.set('#b85d43');
+        skyMat.uniforms.bottomColor.value.set('#f5ae58');
+        scene.fog.color.set('#cf8c5c');
+
+        sunLight.color.set('#ff9944');
+        sunLight.intensity = 2.75;
+        sunLight.position.set(-56, 20, 26);
+
+        hemiLight.color.set('#e89a6b');
+        hemiLight.groundColor.set('#594636');
+        hemiLight.intensity = 0.95;
+
+        thymeleGlow.intensity = 2.8;
+        skenePortalGlow.intensity = 2.2;
+      } else {
+        lightingLabel.textContent = 'Midday Agora';
+        btnLighting.classList.remove('active-mode');
+
+        skyMat.uniforms.topColor.value.set('#3b7ec9');
+        skyMat.uniforms.midColor.value.set('#9ec7eb');
+        skyMat.uniforms.bottomColor.value.set('#e8dfd1');
+        scene.fog.color.set('#cfdce8');
+
+        sunLight.color.set('#fff6e5');
+        sunLight.intensity = 2.55;
+        sunLight.position.set(42, 58, 36);
+
+        hemiLight.color.set('#bfe0ff');
+        hemiLight.groundColor.set('#c9b38c');
+        hemiLight.intensity = 1.15;
+
+        thymeleGlow.intensity = 0.4;
+        skenePortalGlow.intensity = 0.3;
+      }
+    });
+
+    // Hotspots Visibility Toggle
+    const btnHotspots = document.getElementById('btn-hotspots');
+    btnHotspots.addEventListener('click', () => {
+      hotspotsVisible = !hotspotsVisible;
+      hotspotsLayer.style.display = hotspotsVisible ? 'block' : 'none';
+      document.getElementById('hotspots-btn-text').textContent = hotspotsVisible ? 'Pins: On' : 'Pins: Off';
+    });
+
+    // Mobile / Compact Drawer Collapse Toggle
+    const btnToggleDrawer = document.getElementById('btn-toggle-drawer');
+    btnToggleDrawer.addEventListener('click', () => {
+      const bodyEl = document.getElementById('inspector-body');
+      const isHidden = bodyEl.classList.toggle('hidden');
+      document.getElementById('drawer-chevron').textContent = isHidden ? '▴' : '▾';
+    });
+
+    // Keyboard Left/Right Arrow Navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') document.getElementById('btn-next').click();
+      if (e.key === 'ArrowLeft') document.getElementById('btn-prev').click();
+      if (e.key === 'Escape') selectArchitecturalPart('overview', true);
+    });
+
+    // Responsive Window Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 12. 3D HOTSPOT PROJECTION & MAIN ANIMATION LOOP
+    // =========================================================================
+    const projVec = new THREE.Vector3();
+
+    function updateHotspotsProjection() {
+      if (!hotspotsVisible) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      Object.values(hotspotElements).forEach(({ anchor, pos }) => {
+        projVec.copy(pos).project(camera);
+        // Hide if behind camera clipping plane
+        if (projVec.z > 1.0) {
+          anchor.style.opacity = '0';
+          anchor.style.pointerEvents = 'none';
+          return;
+        }
+        const x = (projVec.x * 0.5 + 0.5) * w;
+        const y = (-projVec.y * 0.5 + 0.5) * h;
+
+        anchor.style.opacity = '1';
+        anchor.style.pointerEvents = 'auto';
+        anchor.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      });
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Smooth Cubic Ease-In-Out Camera Fly-To
+      if (cameraAnim.active) {
+        cameraAnim.progress += dt / cameraAnim.duration;
+        const t = Math.min(1, cameraAnim.progress);
+        const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+        controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+
+        if (t >= 1) {
+          cameraAnim.active = false;
+        }
+      }
+
+      controls.update();
+
+      // Subtle altar ember flicker
+      thymeleGlow.intensity = (lightingMode === 'sunset' ? 2.7 : 0.45) + Math.sin(elapsed * 7.5) * 0.18;
+
+      // Animate 3D Acoustic Wave Rings propagating up the 28-degree Theatron slope
+      if (acousticsActive) {
+        waveRings.forEach((ringObj) => {
+          ringObj.phase = (ringObj.phase + dt * 0.28) % 1.0;
+          const p = ringObj.phase;
+          const radius = 1.2 + p * 36.5;
+
+          // Follow Orchestra floor first, then climb the 28-degree limestone seating incline
+          let elevation = 0.65;
+          if (radius > 11.5) {
+            elevation = 0.65 + ((radius - 11.5) / 25.0) * 12.6;
+          }
+
+          ringObj.mesh.scale.set(radius, radius, 1.4 + p * 2.5);
+          ringObj.mesh.position.y = elevation;
+
+          // Smooth fade in and fade out at outer parapet
+          const alpha = Math.sin(p * Math.PI) * 0.72;
+          ringObj.mat.opacity = alpha;
+          ringObj.mat.color.setHSL(0.53 - p * 0.38, 0.9, 0.6); // Cyan to warm gold harmonics
+        });
+      }
+
+      updateMeshHighlights(elapsed);
+      updateHotspotsProjection();
+
+      renderer.render(scene, camera);
+    }
+
+    // Initialize default Overview state and start loop once loaded
+    window.addEventListener('load', () => {
+      selectArchitecturalPart('overview', false);
+      const loader = document.getElementById('loading-screen');
+      setTimeout(() => {
+        loader.classList.add('hidden-loader');
+      }, 350);
+      animate();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Art Deco Experience: Multisensory</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Cinzel for Art Deco headings & Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tone.js for Audio Synthesis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cinzel: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        artdeco: {
+                            gold: '#D4AF37',
+                            lightgold: '#FBF5B7',
+                            darkgold: '#AA771C',
+                            obsidian: '#0B0C10',
+                            charcoal: '#161820',
+                            bronze: '#8C6D3F'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050608;
+            background-image: radial-gradient(circle at 50% 50%, #161820 0%, #050608 80%);
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Geometric Borders */
+        .artdeco-panel {
+            background: rgba(11, 12, 16, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid #D4AF37;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 0 15px rgba(212, 175, 55, 0.05);
+        }
+        .artdeco-panel::before {
+            content: '';
+            position: absolute;
+            top: 4px; left: 4px; right: 4px; bottom: 4px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            pointer-events: none;
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #FFF1B0 0%, #D4AF37 50%, #9A7416 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gold-gradient-bg {
+            background: linear-gradient(135deg, #BF953F 0%, #FCF6BA 25%, #B38728 50%, #FBF5B7 75%, #AA771C 100%);
+        }
+
+        /* Gramophone Button Glow */
+        .gramophone-btn {
+            transition: all 0.4s ease;
+        }
+        .gramophone-btn:hover {
+            box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+            transform: scale(1.05);
+        }
+        .gramophone-btn.playing {
+            animation: pulse-gold 2s infinite ease-in-out;
+            box-shadow: 0 0 40px rgba(212, 175, 55, 0.6);
+        }
+
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 20px rgba(212, 175, 55, 0.4); }
+            50% { box-shadow: 0 0 50px rgba(212, 175, 55, 0.8); }
+            100% { box-shadow: 0 0 20px rgba(212, 175, 55, 0.4); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0C10; }
+        ::-webkit-scrollbar-thumb { background: #D4AF37; }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="h-full w-full font-sans text-slate-200 select-none flex flex-col items-center">
+
+    <!-- Background Canvas for Particles & Visualizer -->
+    <canvas id="visualizer-canvas"></canvas>
+
+    <!-- Header -->
+    <header class="w-full max-w-7xl mx-auto p-6 md:p-10 flex flex-col items-center justify-center text-center z-10 pt-12">
+        <h1 class="font-cinzel font-extrabold text-3xl md:text-5xl tracking-[0.2em] gold-gradient-text uppercase mb-2">The Roaring Twenties</h1>
+        <p class="text-sm md:text-base text-artdeco-lightgold font-medium tracking-[0.3em] uppercase opacity-80">A Multisensory Art Deco Experience</p>
+        <div class="w-24 h-px bg-artdeco-gold/50 mt-6 mb-2"></div>
+        <div class="w-12 h-px bg-artdeco-gold/30"></div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-7xl mx-auto flex-1 flex flex-col lg:flex-row items-center justify-center z-10 p-6 gap-8 lg:gap-16">
+        
+        <!-- Left Panels -->
+        <div class="flex-1 space-y-6 w-full max-w-md">
+            <!-- Music Panel -->
+            <div class="artdeco-panel p-6 rounded-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <i class="fa-solid fa-music text-artdeco-gold text-xl"></i>
+                    <h2 class="font-cinzel font-bold text-lg text-artdeco-lightgold tracking-wider uppercase">The Jazz Age</h2>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed font-light">
+                    The soundtrack of the Art Deco era was defined by syncopated rhythms, brassy big bands, and the infectious energy of Swing. This era birthed the modern recording industry, transforming how humanity experienced sound. 
+                </p>
+            </div>
+
+            <!-- Fashion Panel -->
+            <div class="artdeco-panel p-6 rounded-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <i class="fa-solid fa-gem text-artdeco-gold text-xl"></i>
+                    <h2 class="font-cinzel font-bold text-lg text-artdeco-lightgold tracking-wider uppercase">Flapper Fashion</h2>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed font-light">
+                    Shedding Victorian corsets, 1920s fashion embraced drop-waist silhouettes, geometric metallic beadwork, and bobbed hair. Clothing became dynamic, designed to glitter and move on the dance floors of jazz clubs.
+                </p>
+            </div>
+        </div>
+
+        <!-- Central Interactive Visualizer Control -->
+        <div class="flex flex-col items-center justify-center py-10 lg:py-0 w-full lg:w-auto relative">
+            
+            <!-- Central Gramophone Interaction -->
+            <button id="play-btn" onclick="toggleAudio()" class="gramophone-btn w-40 h-40 md:w-48 md:h-48 rounded-full bg-artdeco-obsidian border-4 border-artdeco-gold flex flex-col items-center justify-center gap-3 cursor-pointer z-20 relative">
+                <!-- Inner Decorative Ring -->
+                <div class="absolute inset-2 border border-artdeco-gold/40 rounded-full pointer-events-none"></div>
+                <div class="absolute inset-4 border border-dashed border-artdeco-gold/30 rounded-full pointer-events-none spin-slow"></div>
+                
+                <i id="play-icon" class="fa-solid fa-record-vinyl text-4xl text-artdeco-gold"></i>
+                <span id="play-text" class="font-cinzel font-bold text-[10px] md:text-xs text-artdeco-lightgold tracking-[0.2em] uppercase text-center px-4">Play<br>Gramophone</span>
+            </button>
+            
+            <p class="text-[10px] text-artdeco-bronze tracking-widest mt-6 uppercase font-cinzel">Audio-Reactive Sunburst</p>
+        </div>
+
+        <!-- Right Panels -->
+        <div class="flex-1 space-y-6 w-full max-w-md">
+            <!-- Graphic Design Panel -->
+            <div class="artdeco-panel p-6 rounded-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <i class="fa-solid fa-pen-nib text-artdeco-gold text-xl"></i>
+                    <h2 class="font-cinzel font-bold text-lg text-artdeco-lightgold tracking-wider uppercase">Graphic Design</h2>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed font-light">
+                    Pioneers like A.M. Cassandre utilized stark geometry, bold airbrushed gradients, and sleek sans-serif typography. Posters for ocean liners and luxury goods celebrated speed, machine precision, and monumental scale.
+                </p>
+            </div>
+
+            <!-- Industrial Design Panel -->
+            <div class="artdeco-panel p-6 rounded-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <i class="fa-solid fa-radio text-artdeco-gold text-xl"></i>
+                    <h2 class="font-cinzel font-bold text-lg text-artdeco-lightgold tracking-wider uppercase">Streamline Moderne</h2>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed font-light">
+                    By the 1930s, Art Deco evolved into Streamline Moderne. Everyday objects—from Bakelite radios to toasters and locomotives—were redesigned with aerodynamic curves, parallel speed lines, and polished chrome.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full p-6 z-10 text-center border-t border-artdeco-gold/20 mt-auto bg-artdeco-obsidian/80">
+        <p class="text-[10px] text-artdeco-gold/60 font-cinzel tracking-widest uppercase">Procedural Audio Synthesis via Tone.js &bull; Canvas API Visualizer</p>
+    </footer>
+
+    <!-- App Logic -->
+    <script>
+        /* -------------------------------------------------------------------------- */
+        /*                           AUDIO ENGINE (TONE.JS)                           */
+        /* -------------------------------------------------------------------------- */
+        let isPlaying = false;
+        let audioSetupDone = false;
+        let analyser;
+        let masterVolume;
+
+        async function setupAudio() {
+            // Master out & Analyzer
+            analyser = new Tone.Analyser("fft", 128); // Get frequency data for visualizer
+            masterVolume = new Tone.Volume(-8).connect(analyser);
+            analyser.toDestination();
+
+            // 1. Vinyl Crackle & Hiss (Vintage Effect)
+            const crackleFilter = new Tone.Filter(800, "highpass").connect(masterVolume);
+            const crackle = new Tone.Noise("brown").connect(crackleFilter);
+            crackle.volume.value = -25;
+            crackle.start();
+
+            // 2. Upright Plucked Bass
+            const bass = new Tone.FMSynth({
+                harmonicity: 1.5,
+                modulationIndex: 2,
+                oscillator: { type: "sine" },
+                modulation: { type: "triangle" },
+                envelope: { attack: 0.05, decay: 0.6, sustain: 0.2, release: 1.5 }
+            }).connect(masterVolume);
+            bass.volume.value = 2;
+
+            // Simple Jazz Blues Progression walking bass
+            const bassNotes = ["C2", "E2", "G2", "A2", "C3", "A2", "G2", "E2", "F2", "A2", "C3", "D3", "F2", "A2", "C3", "D3"];
+            let bassStep = 0;
+            Tone.Transport.scheduleRepeat((time) => {
+                bass.triggerAttackRelease(bassNotes[bassStep % bassNotes.length], "4n", time);
+                bassStep++;
+            }, "4n");
+
+            // 3. Swing Ride Cymbal
+            const ride = new Tone.MetalSynth({
+                frequency: 250, 
+                envelope: { attack: 0.001, decay: 1.2, release: 0.2 },
+                harmonicity: 5.1, 
+                modulationIndex: 32, 
+                resonance: 4000, 
+                octaves: 1.5
+            }).connect(masterVolume);
+            ride.volume.value = -18;
+            
+            let swingStep = 0;
+            Tone.Transport.scheduleRepeat((time) => {
+                // Swing pattern: 1, 2, 2-and, 3, 4, 4-and
+                const beatInBar = swingStep % 4;
+                if (beatInBar === 0 || beatInBar === 2) {
+                    ride.triggerAttackRelease("16n", time, 0.8); // Downbeats
+                } else if (beatInBar === 3) {
+                    ride.triggerAttackRelease("16n", time, 0.4); // Swing upbeat
+                }
+                swingStep++;
+            }, "8n");
+            
+            // 4. Staccato Piano/Brass Chords
+            const chordsSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: "triangle" },
+                envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.5 }
+            }).connect(masterVolume);
+            chordsSynth.volume.value = -12;
+
+            const chordProg = [
+                ["C4", "E4", "A4"], // C6
+                ["C4", "E4", "A4"],
+                ["F4", "A4", "D5"], // F6
+                ["F4", "A4", "D5"]
+            ];
+            let chordStep = 0;
+            
+            Tone.Transport.scheduleRepeat((time) => {
+                // Syncopated comping rhythms
+                if (Math.random() > 0.4) {
+                    chordsSynth.triggerAttackRelease(chordProg[Math.floor(chordStep / 8) % chordProg.length], "8n", time);
+                }
+                chordStep++;
+            }, "8n");
+
+            Tone.Transport.bpm.value = 135; // Brisk swing tempo
+            audioSetupDone = true;
+        }
+
+        async function toggleAudio() {
+            const btn = document.getElementById('play-btn');
+            const icon = document.getElementById('play-icon');
+            const text = document.getElementById('play-text');
+
+            if (isPlaying) {
+                Tone.Transport.stop();
+                btn.classList.remove('playing');
+                icon.classList.replace('fa-circle-stop', 'fa-record-vinyl');
+                text.innerHTML = "Play<br>Gramophone";
+                isPlaying = false;
+            } else {
+                await Tone.start(); // Required to start Web Audio context in browsers
+                if (!audioSetupDone) {
+                    await setupAudio();
+                }
+                Tone.Transport.start();
+                btn.classList.add('playing');
+                icon.classList.replace('fa-record-vinyl', 'fa-circle-stop');
+                text.innerHTML = "Stop<br>Gramophone";
+                isPlaying = true;
+            }
+        }
+
+
+        /* -------------------------------------------------------------------------- */
+        /*                       CANVAS VISUALIZER & PARTICLES                        */
+        /* -------------------------------------------------------------------------- */
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Particle Class (Diamonds and Chevrons)
+        class DecoParticle {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * height; // initial random distribution
+            }
+            
+            reset() {
+                this.x = Math.random() * width;
+                this.y = height + 50;
+                this.size = Math.random() * 15 + 5;
+                this.speed = Math.random() * 0.5 + 0.2;
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.type = Math.random() > 0.5 ? 'diamond' : 'chevron';
+                this.rotation = Math.random() * Math.PI;
+                this.rotSpeed = (Math.random() - 0.5) * 0.01;
+            }
+
+            update() {
+                this.y -= this.speed;
+                this.rotation += this.rotSpeed;
+                if (this.y < -50) {
+                    this.reset();
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.strokeStyle = `rgba(212, 175, 55, ${this.opacity})`;
+                ctx.lineWidth = 1.5;
+
+                if (this.type === 'diamond') {
+                    ctx.beginPath();
+                    ctx.moveTo(0, -this.size);
+                    ctx.lineTo(this.size / 2, 0);
+                    ctx.lineTo(0, this.size);
+                    ctx.lineTo(-this.size / 2, 0);
+                    ctx.closePath();
+                    ctx.stroke();
+                } else {
+                    // Chevron
+                    ctx.beginPath();
+                    ctx.moveTo(-this.size / 2, -this.size / 2);
+                    ctx.lineTo(0, 0);
+                    ctx.lineTo(this.size / 2, -this.size / 2);
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(-this.size / 2, 0);
+                    ctx.lineTo(0, this.size / 2);
+                    ctx.lineTo(this.size / 2, 0);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < 40; i++) {
+            particles.push(new DecoParticle());
+        }
+
+        function drawSunburst() {
+            const centerX = width / 2;
+            const centerY = height / 2;
+            
+            let dataArray = new Float32Array(128); // Default empty
+            if (analyser && isPlaying) {
+                dataArray = analyser.getValue(); // Returns values between -Infinity and 0 (in dB)
+            }
+
+            const numRays = 32;
+            const maxRadius = Math.max(width, height) * 0.6;
+            const minRadius = 130; // Radius slightly larger than the gramophone button
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+
+            for (let i = 0; i < numRays; i++) {
+                const angle = (i * 2 * Math.PI) / numRays;
+                
+                // Map audio FFT data to ray length (if playing)
+                let audioMod = 0;
+                if (isPlaying) {
+                    const dbValue = dataArray[i * 2] || -100;
+                    // Normalize dB value (-100 to 0) to a positive multiplier
+                    const normalized = Math.max(0, (dbValue + 80) / 80); 
+                    audioMod = normalized * (maxRadius - minRadius);
+                }
+
+                // Smooth out the movement via minimum base length
+                const rayLength = minRadius + 20 + audioMod;
+                const innerRadius = minRadius;
+
+                // Draw Ray
+                ctx.beginPath();
+                ctx.moveTo(
+                    Math.cos(angle - 0.02) * innerRadius, 
+                    Math.sin(angle - 0.02) * innerRadius
+                );
+                ctx.lineTo(
+                    Math.cos(angle) * rayLength, 
+                    Math.sin(angle) * rayLength
+                );
+                ctx.lineTo(
+                    Math.cos(angle + 0.02) * innerRadius, 
+                    Math.sin(angle + 0.02) * innerRadius
+                );
+                ctx.closePath();
+
+                // Gradient for ray
+                const gradient = ctx.createLinearGradient(0, 0, Math.cos(angle) * rayLength, Math.sin(angle) * rayLength);
+                gradient.addColorStop(0, 'rgba(212, 175, 55, 0.4)');
+                gradient.addColorStop(0.5, 'rgba(212, 175, 55, 0.1)');
+                gradient.addColorStop(1, 'rgba(212, 175, 55, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Clear canvas completely to handle resizing / transparency properly
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Background Particles
+            particles.forEach(p => {
+                p.update();
+                p.draw(ctx);
+            });
+
+            // Draw Audio Reactive Sunburst
+            drawSunburst();
+        }
+
+        // Start animation loop
+        animate();
+
+    </script>
+</body>
+</html>
