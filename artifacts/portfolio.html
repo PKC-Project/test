@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TENSILE FLOW — Interaktive 3D-Architekturstudie (ILEK)</title>
+  <style>
+    :root {
+      --mauve: #9e7171;
+      --mauve-dark: #7d5353;
+      --mauve-light: #cfa8a8;
+      --mauve-bg: rgba(158, 113, 113, 0.08);
+      --bg: #f8f6f5;
+      --panel: rgba(255, 255, 255, 0.9);
+      --border: rgba(158, 113, 113, 0.25);
+      --text: #3a2e2e;
+      --muted: #7a6868;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      position: fixed;
+      top: 20px;
+      left: 24px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: var(--mauve-dark);
+    }
+
+    .header p {
+      margin-top: 3px;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Control Panel */
+    .panel {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 300px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      z-index: 10;
+      box-shadow: 0 10px 30px rgba(80, 50, 50, 0.08);
+    }
+
+    .panel-section {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-section:last-child {
+      padding-bottom: 0;
+      margin-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mauve-dark);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      background: var(--mauve-bg);
+      color: var(--mauve-dark);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: none;
+    }
+
+    /* Slider */
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(158, 113, 113, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--mauve-dark);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Nutzflaeche Metrics */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .metric-card {
+      background: var(--mauve-bg);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .metric-card .label {
+      font-size: 9.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-card .val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--mauve-dark);
+      margin-top: 2px;
+    }
+
+    /* Toggles */
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-item input {
+      accent-color: var(--mauve-dark);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    /* Button Groups */
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 90px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .btn:hover {
+      border-color: var(--mauve);
+      background: var(--mauve-bg);
+    }
+
+    .btn.active {
+      background: var(--mauve-dark);
+      color: #fff;
+      border-color: var(--mauve-dark);
+    }
+
+    /* Bottom Camera Bar */
+    .cam-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      padding: 7px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      z-index: 10;
+      box-shadow: 0 8px 24px rgba(80, 50, 50, 0.08);
+      max-width: calc(100vw - 32px);
+      overflow-x: auto;
+    }
+
+    .cam-btn {
+      padding: 7px 13px;
+      border-radius: 99px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .cam-btn:hover {
+      background: var(--mauve-bg);
+      color: var(--mauve-dark);
+    }
+
+    .cam-btn.active {
+      background: var(--mauve-dark);
+      color: #fff;
+    }
+
+    /* Bottom-left Info Hint */
+    .hint {
+      position: fixed;
+      bottom: 22px;
+      left: 24px;
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.75);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      z-index: 9;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .panel {
+        width: 250px;
+        top: 12px;
+        right: 12px;
+        padding: 12px;
+      }
+      .hint { display: none; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <header class="header">
+    <h1>TENSILE FLOW</h1>
+    <p>B.Sc 5.Sem — ILEK Institut für Leichtbau · Interaktives 3D-Modell</p>
+  </header>
+
+  <aside class="panel">
+    <!-- Kinetic Controls -->
+    <div class="panel-section">
+      <div class="section-title">
+        <span>Kinetik &amp; Besucherfluss</span>
+        <span class="badge" id="openness-badge">65 %</span>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="openness-slider" min="0" max="100" value="65" />
+        <div class="slider-labels">
+          <span>Geschlossen (Schutz)</span>
+          <span>Max. Öffnung</span>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top: 9px;">
+        <button class="btn" id="btn-autoflow">▶ Auto-Flow</button>
+        <button class="btn" id="btn-preset-closed">Kompakt</button>
+        <button class="btn" id="btn-preset-open">Maximal</button>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="label">Nutzfläche / Feld</div>
+          <div class="val" id="area-bay">7.9 m²</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Gesamtzonen (7×)</div>
+          <div class="val" id="area-total">55.3 m²</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail: Fusspunkt -->
+    <div class="panel-section">
+      <div class="section-title">
+        <span>Detail: Fußpunkt</span>
+        <span class="badge">Kohlefaser</span>
+      </div>
+      <div class="btn-row" style="margin-bottom: 8px;">
+        <button class="btn active" id="btn-gravel">Auf Kies (Sockel)</button>
+        <button class="btn" id="btn-platform">Auf Plattform</button>
+      </div>
+      <label class="toggle-item">
+        <span>Explosionsansicht (Fußpunkt)</span>
+        <input type="checkbox" id="toggle-explode" />
+      </label>
+    </div>
+
+    <!-- Layers -->
+    <div class="panel-section">
+      <div class="section-title"><span>Ebenen &amp; Kontext</span></div>
+      <div class="toggle-list">
+        <label class="toggle-item">
+          <span>Textilmembran &amp; U-V Netz</span>
+          <input type="checkbox" id="layer-membrane" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Kohlefaser-Bögen &amp; Stützen</span>
+          <input type="checkbox" id="layer-structure" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Nutzflächen-Zonen (1–3)</span>
+          <input type="checkbox" id="layer-zones" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Umgebung (Container &amp; Bäume)</span>
+          <input type="checkbox" id="layer-context" checked />
+        </label>
+        <label class="toggle-item">
+          <span>Maßstab (Besucher &amp; Skater)</span>
+          <input type="checkbox" id="layer-people" checked />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <div class="hint">
+    Linksklick: Drehen · Rechtsklick: Verschieben · Scrollen: Zoomen
+  </div>
+
+  <nav class="cam-bar" id="cam-bar">
+    <button class="cam-btn active" data-cam="iso">Isometrie (Kontext)</button>
+    <button class="cam-btn" data-cam="front">Vorderansicht</button>
+    <button class="cam-btn" data-cam="side">Seitenansicht</button>
+    <button class="cam-btn" data-cam="top">Draufsicht</button>
+    <button class="cam-btn" data-cam="nutz">Detail: Nutzfläche</button>
+    <button class="cam-btn" data-cam="foot">Detail: Fußpunkt</button>
+  </nav>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // -------------------------------------------------------------------------
+    // 1. SCENE, RENDERER, CAMERA & LIGHTS
+    // -------------------------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf8f6f5);
+    scene.fog = new THREE.Fog(0xf8f6f5, 32, 75);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 150);
+    camera.position.set(14.5, 11.5, 15.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minDistance = 0.6;
+    controls.maxDistance = 48;
+    controls.target.set(0.8, 1.3, 0.0);
+
+    // Lights
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe8dedc, 1.05);
+    hemiLight.position.set(0, 20, 0);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff9f5, 1.45);
+    sunLight.position.set(14, 22, 12);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 55;
+    const d = 16;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xeef2f8, 0.5);
+    fillLight.position.set(-12, 8, -10);
+    scene.add(fillLight);
+
+    // -------------------------------------------------------------------------
+    // 2. MATERIALS (Portfolio Palette: Mauve / Dusty Rose + Clean Context)
+    // -------------------------------------------------------------------------
+    const MAT = {
+      membrane: new THREE.MeshPhysicalMaterial({
+        color: 0xc29393,
+        emissive: 0x3b1f1f,
+        emissiveIntensity: 0.08,
+        roughness: 0.72,
+        metalness: 0.0,
+        transmission: 0.18,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide
+      }),
+      meshLine: new THREE.LineBasicMaterial({
+        color: 0x7e5252,
+        transparent: true,
+        opacity: 0.48
+      }),
+      edgeCable: new THREE.LineBasicMaterial({
+        color: 0x6b4242,
+        linewidth: 2
+      }),
+      carbonArch: new THREE.MeshStandardMaterial({
+        color: 0x9b6e6e,
+        roughness: 0.42,
+        metalness: 0.15
+      }),
+      outerMast: new THREE.MeshStandardMaterial({
+        color: 0x8a6161,
+        roughness: 0.45,
+        metalness: 0.28
+      }),
+      steelHardware: new THREE.MeshStandardMaterial({
+        color: 0x706363,
+        roughness: 0.35,
+        metalness: 0.65
+      }),
+      concrete: new THREE.MeshStandardMaterial({
+        color: 0xd9d2d0,
+        roughness: 0.9,
+        metalness: 0.0
+      }),
+      pulleyCable: new THREE.LineBasicMaterial({
+        color: 0x4d3a3a,
+        transparent: true,
+        opacity: 0.85
+      }),
+      contextWhite: new THREE.MeshStandardMaterial({
+        color: 0xfaf9f8,
+        roughness: 0.92,
+        metalness: 0.02
+      }),
+      contextEdge: new THREE.LineBasicMaterial({
+        color: 0xbcb5b3,
+        transparent: true,
+        opacity: 0.8
+      }),
+      treeFoliage: new THREE.MeshStandardMaterial({
+        color: 0xaec2b5,
+        roughness: 0.9,
+        transparent: true,
+        opacity: 0.88
+      }),
+      treeTrunk: new THREE.MeshStandardMaterial({
+        color: 0x9c8b84,
+        roughness: 0.95
+      }),
+      person: new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.7
+      }),
+      personEdge: new THREE.LineBasicMaterial({
+        color: 0x876868,
+        transparent: true,
+        opacity: 0.75
+      })
+    };
+
+    // -------------------------------------------------------------------------
+    // 3. GROUND & ARCHITECTURAL GRID
+    // -------------------------------------------------------------------------
+    const groundGeo = new THREE.PlaneGeometry(110, 110);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xf4f1ef, roughness: 0.95 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(60, 60, 0xd8cccc, 0xeae3e2);
+    grid.position.y = 0.004;
+    scene.add(grid);
+
+    // Groups for layer toggles
+    const grpStructure = new THREE.Group();
+    const grpMembrane = new THREE.Group();
+    const grpZones = new THREE.Group();
+    const grpContext = new THREE.Group();
+    const grpPeople = new THREE.Group();
+    scene.add(grpStructure, grpMembrane, grpZones, grpContext, grpPeople);
+
+    // -------------------------------------------------------------------------
+    // 4. PAVILION GEOMETRIC DEFINITION (Matching Spreads 1, 2, 3)
+    // -------------------------------------------------------------------------
+    // Row A (Z < 0): 3 bays -> 4 stations (x = -4.8, -2.4, 0.0, +2.4)
+    // Row B (Z > 0): 4 bays -> 5 stations, shifted +1 bay, fanning at end!
+    //
+    // Each station has:
+    //   innerBase: base of branching carbon-fiber arch (near Z = ±0.85)
+    //   outerBase: base of tilted tension mast (near Z = ±4.55)
+    //   dir: outward unit direction vector in XZ plane
+
+    const rowAStations = [-4.8, -2.4, 0.0, 2.4].map((x) => ({
+      row: 'A',
+      angle: 0,
+      innerBase: new THREE.Vector3(x, 0, -0.85),
+      outerBase: new THREE.Vector3(x, 0, -4.55),
+      dir: new THREE.Vector3(0, 0, -1), // outward direction
+      longDir: new THREE.Vector3(1, 0, 0)
+    }));
+
+    const rowBSpecs = [
+      { x: -2.4, zIn: 0.85, len: 3.7, angle: 0 },
+      { x: 0.0,  zIn: 0.85, len: 3.7, angle: 0 },
+      { x: 2.4,  zIn: 0.85, len: 3.7, angle: 0 },
+      { x: 4.85, zIn: 0.85, len: 3.85, angle: 0.24 },  // fanning ~14 deg
+      { x: 7.15, zIn: 1.25, len: 4.05, angle: 0.48 }   // fanning ~27.5 deg
+    ];
+
+    const rowBStations = rowBSpecs.map((s) => {
+      const dir = new THREE.Vector3(Math.sin(s.angle), 0, Math.cos(s.angle)).normalize();
+      const longDir = new THREE.Vector3(Math.cos(s.angle), 0, -Math.sin(s.angle)).normalize();
+      const innerBase = new THREE.Vector3(s.x, 0, s.zIn);
+      const outerBase = innerBase.clone().addScaledVector(dir, s.len);
+      return {
+        row: 'B',
+        angle: s.angle,
+        innerBase,
+        outerBase,
+        dir,
+        longDir
+      };
+    });
+
+    const allStations = [...rowAStations, ...rowBStations];
+
+    // Store interactive hardware parts for animation
+    const footAssemblies = []; // { root, block, seal, plate, sleeve, bolts, colEnd, isFeatured }
+    const pulleyWheels = [];   // rotating Festrollen meshes
+
+    // Helper: create a Fusspunkt assembly (Spread 3 detail!)
+    function createFusspunkt(pos, rotY = 0, isFeatured = false) {
+      const root = new THREE.Group();
+      root.position.copy(pos);
+      root.rotation.y = rotY;
+      grpStructure.add(root);
+
+      // Concrete Sockelstein (for gravel mode)
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.36), MAT.concrete);
+      block.position.y = -0.18; // partially embedded in gravel, top at +0.03
+      block.castShadow = true;
+      block.receiveShadow = true;
+      root.add(block);
+
+      // 4 anchor rods
+      const anchors = new THREE.Group();
+      const offsets = [[-0.1, -0.1], [0.1, -0.1], [-0.1, 0.1], [0.1, 0.1]];
+      offsets.forEach(([ox, oz]) => {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.22, 8), MAT.steelHardware);
+        rod.position.set(ox, 0.04, oz);
+        anchors.add(rod);
+      });
+      root.add(anchors);
+
+      // Gasket / Abdichtung
+      const seal = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.015, 0.27), MAT.steelHardware);
+      seal.position.y = 0.04;
+      root.add(seal);
+
+      // Baseplate (Bodenplatte)
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.022, 0.28), MAT.steelHardware);
+      plate.position.y = 0.06;
+      plate.castShadow = true;
+      root.add(plate);
+
+      // Cylindrical sleeve (Zylindrische Hülse)
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.066, 0.19, 16), MAT.steelHardware);
+      sleeve.position.y = 0.155;
+      sleeve.castShadow = true;
+      root.add(sleeve);
+
+      // Side locking bolts
+      const bolts = new THREE.Group();
+      [-0.085, 0.085].forEach((bx) => {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.06, 8), MAT.steelHardware);
+        bolt.rotation.z = Math.PI / 2;
+        bolt.position.set(bx, 0.17, 0);
+        bolts.add(bolt);
+      });
+      root.add(bolts);
+
+      const asm = { root, block, anchors, seal, plate, sleeve, bolts, isFeatured };
+      footAssemblies.push(asm);
+      return root;
+    }
+
+    // Build Carbon-Fiber Branching Arches & Outer Tilted Masts
+    // Also record high anchor points (archTopPt, midEdgePt) and outer pulley tracks for membrane!
+    allStations.forEach((st, idx) => {
+      const isFeatured = (st.row === 'B' && idx === 5); // Foreground bay center-left station for Detail: Fusspunkt
+      createFusspunkt(st.innerBase, -st.angle, isFeatured);
+
+      // 1. Primary inward vault arch (creates the overlapping arches in Vorderansicht)
+      const p0 = st.innerBase.clone().add(new THREE.Vector3(0, 0.18, 0));
+      const p1 = st.innerBase.clone().add(new THREE.Vector3(0, 1.35, 0)).addScaledVector(st.dir, -0.05);
+      const p2 = st.innerBase.clone().add(new THREE.Vector3(0, 2.55, 0)).addScaledVector(st.dir, -0.45);
+      // Reach inward over the central walkway!
+      const p3 = st.innerBase.clone().add(new THREE.Vector3(0, 3.22, 0)).addScaledVector(st.dir, -1.15);
+      const p4 = st.innerBase.clone().add(new THREE.Vector3(0, 3.35, 0)).addScaledVector(st.dir, -1.65);
+
+      const vaultCurve = new THREE.CatmullRomCurve3([p0, p1, p2, p3, p4]);
+      const vaultMesh = new THREE.Mesh(new THREE.TubeGeometry(vaultCurve, 26, 0.042, 10, false), MAT.carbonArch);
+      vaultMesh.castShadow = true;
+      grpStructure.add(vaultMesh);
+
+      // 2. Outward secondary carbon-fiber branch (supports canopy valley / middle ridge at ~2.75m)
+      const b0 = p1.clone();
+      const b1 = st.innerBase.clone().add(new THREE.Vector3(0, 2.25, 0)).addScaledVector(st.dir, 0.35);
+      const b2 = st.innerBase.clone().add(new THREE.Vector3(0, 2.82, 0)).addScaledVector(st.dir, 0.95);
+      const branchCurve = new THREE.CatmullRomCurve3([b0, b1, b2]);
+      const branchMesh = new THREE.Mesh(new THREE.TubeGeometry(branchCurve, 18, 0.034, 8, false), MAT.carbonArch);
+      branchMesh.castShadow = true;
+      grpStructure.add(branchMesh);
+
+      // Membrane inner crest point sits near p2/b2 ridge!
+      // Let's store:
+      //   innerCrest: high attachment point above walkway edge (y = 2.95)
+      //   midSupport: secondary arch tip (b2, y = 2.82)
+      st.innerCrest = st.innerBase.clone().add(new THREE.Vector3(0, 2.98, 0)).addScaledVector(st.dir, -0.55);
+      st.midSupport = b2.clone();
+
+      // 3. Outer Tilted Tension Mast (Spannstütze mit Festrollen)
+      createFusspunkt(st.outerBase, -st.angle, false);
+      const mastTop = st.outerBase.clone()
+        .add(new THREE.Vector3(0, 2.95, 0))
+        .addScaledVector(st.dir, 0.62); // leans outward ~12 degrees
+
+      const mastCurve = new THREE.LineCurve3(
+        st.outerBase.clone().add(new THREE.Vector3(0, 0.12, 0)),
+        mastTop
+      );
+      const mastMesh = new THREE.Mesh(new THREE.TubeGeometry(mastCurve, 6, 0.045, 10, false), MAT.outerMast);
+      mastMesh.castShadow = true;
+      grpStructure.add(mastMesh);
+
+      // Upper & Lower Pulley Housings (Festrollen)
+      [0.24, 2.78].forEach((py) => {
+        const frac = py / 2.95;
+        const pPos = st.outerBase.clone().lerp(mastTop, frac).addScaledVector(st.dir, -0.07);
+        const pulleyGrp = new THREE.Group();
+        pulleyGrp.position.copy(pPos);
+        pulleyGrp.rotation.y = -st.angle;
+
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.14), MAT.steelHardware);
+        pulleyGrp.add(bracket);
+
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.032, 16), MAT.steelHardware);
+        wheel.rotation.z = Math.PI / 2;
+        pulleyGrp.add(wheel);
+        pulleyWheels.push(wheel);
+
+        grpStructure.add(pulleyGrp);
+      });
+
+      st.mastTop = mastTop;
+      st.upperPulleyPos = st.outerBase.clone().lerp(mastTop, 0.94).addScaledVector(st.dir, -0.07);
+      st.lowerPulleyPos = st.outerBase.clone().lerp(mastTop, 0.08).addScaledVector(st.dir, -0.07);
+
+      // Small tip pulley on inner crest & mid support
+      [st.innerCrest, st.midSupport].forEach((pt) => {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 12), MAT.steelHardware);
+        cap.position.copy(pt);
+        cap.rotation.z = Math.PI / 2;
+        cap.rotation.y = -st.angle;
+        grpStructure.add(cap);
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 5. DYNAMIC ANTICLASTIC TEXTILE MEMBRANE (7 BAYS + U-V MESH + CABLES)
+    // -------------------------------------------------------------------------
+    const bays = [];
+    // Row A: 3 bays
+    for (let i = 0; i < rowAStations.length - 1; i++) {
+      bays.push({ left: rowAStations[i], right: rowAStations[i + 1], row: 'A' });
+    }
+    // Row B: 4 bays
+    for (let i = 0; i < rowBStations.length - 1; i++) {
+      bays.push({ left: rowBStations[i], right: rowBStations[i + 1], row: 'B' });
+    }
+
+    const SEGS_U = 18;
+    const SEGS_V = 18;
+    const bayVisuals = [];
+
+    bays.forEach((bay) => {
+      // Surface Geometry
+      const vertCount = (SEGS_U + 1) * (SEGS_V + 1);
+      const positions = new Float32Array(vertCount * 3);
+      const indices = [];
+      for (let v = 0; v < SEGS_V; v++) {
+        for (let u = 0; u < SEGS_U; u++) {
+          const a = v * (SEGS_U + 1) + u;
+          const b = a + 1;
+          const c = a + (SEGS_U + 1);
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+      const surfGeo = new THREE.BufferGeometry();
+      surfGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      surfGeo.setIndex(indices);
+      const surfMesh = new THREE.Mesh(surfGeo, MAT.membrane);
+      surfMesh.castShadow = true;
+      surfMesh.receiveShadow = true;
+      grpMembrane.add(surfMesh);
+
+      // U-V Grid LineSegments (7 lines along U, 7 lines along V)
+      const gridStep = 3; // every 3rd segment
+      const uLineCount = Math.floor(SEGS_V / gridStep) + 1;
+      const vLineCount = Math.floor(SEGS_U / gridStep) + 1;
+      const gridVerts = (uLineCount * SEGS_U * 2) + (vLineCount * SEGS_V * 2);
+      const gridPos = new Float32Array(gridVerts * 3);
+      const gridGeo = new THREE.BufferGeometry();
+      gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPos, 3));
+      const gridLines = new THREE.LineSegments(gridGeo, MAT.meshLine);
+      grpMembrane.add(gridLines);
+
+      // Perimeter edge cables (4 edges)
+      const edgeVerts = (SEGS_U * 2 + SEGS_V * 2) * 2;
+      const edgePos = new Float32Array(edgeVerts * 3);
+      const edgeGeo = new THREE.BufferGeometry();
+      edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePos, 3));
+      const edgeLines = new THREE.LineSegments(edgeGeo, MAT.edgeCable);
+      grpMembrane.add(edgeLines);
+
+      // Tension cables from moving membrane outer corners to upper & lower pulleys
+      const cablePos = new Float32Array(12 * 3); // 2 corners * 2 segments (to upper pulley, down to lower pulley) + 2 inner
+      const cableGeo = new THREE.BufferGeometry();
+      cableGeo.setAttribute('position', new THREE.BufferAttribute(cablePos, 3));
+      const cableLines = new THREE.LineSegments(cableGeo, MAT.pulleyCable);
+      grpMembrane.add(cableLines);
+
+      bayVisuals.push({ bay, surfGeo, gridGeo, edgeGeo, cableGeo, gridStep });
+    });
+
+    // Central spine canopy bridge connecting Row A and Row B over the shared middle bays!
+    // (Covers the central 2.0m passageway seamlessly like in Vorderansicht)
+    const centralBays = [];
+    for (let i = 0; i < 2; i++) {
+      // Connects Row A stations (1->2, 2->3) with Row B stations (0->1, 1->2)
+      const aL = rowAStations[i + 1];
+      const aR = rowAStations[i + 2];
+      const bL = rowBStations[i];
+      const bR = rowBStations[i + 1];
+
+      const vertCount = (SEGS_U + 1) * (SEGS_V + 1);
+      const positions = new Float32Array(vertCount * 3);
+      const indices = [];
+      for (let v = 0; v < SEGS_V; v++) {
+        for (let u = 0; u < SEGS_U; u++) {
+          const a = v * (SEGS_U + 1) + u;
+          const b = a + 1;
+          const c = a + (SEGS_U + 1);
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+      const surfGeo = new THREE.BufferGeometry();
+      surfGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      surfGeo.setIndex(indices);
+      const surfMesh = new THREE.Mesh(surfGeo, MAT.membrane);
+      surfMesh.castShadow = true;
+      grpMembrane.add(surfMesh);
+
+      const gridStep = 3;
+      const uLineCount = Math.floor(SEGS_V / gridStep) + 1;
+      const vLineCount = Math.floor(SEGS_U / gridStep) + 1;
+      const gridPos = new Float32Array(((uLineCount * SEGS_U * 2) + (vLineCount * SEGS_V * 2)) * 3);
+      const gridGeo = new THREE.BufferGeometry();
+      gridGeo.setAttribute('position', new THREE.BufferAttribute(gridPos, 3));
+      grpMembrane.add(new THREE.LineSegments(gridGeo, MAT.meshLine));
+
+      centralBays.push({ aL, aR, bL, bR, surfGeo, gridGeo, gridStep });
+    }
+
+    // Helper: evaluate point on anticlastic membrane bay
+    function evalBayPoint(u, v, c00, c10, c01, c11, mL, mR, openness) {
+      // u: 0..1 across bay width (left station -> right station)
+      // v: 0..1 from inner crest (0) to outer sliding corner (1)
+      const p = new THREE.Vector3();
+      // Bilinear corner interpolation
+      const top = new THREE.Vector3().lerpVectors(c00, c10, u);
+      const bot = new THREE.Vector3().lerpVectors(c01, c11, u);
+      p.lerpVectors(top, bot, v);
+
+      // Intermediate arch lift around v = 0.42 (from the branching carbon-fiber support)
+      const midArch = new THREE.Vector3().lerpVectors(mL, mR, u);
+      const archInfluence = Math.sin(v * Math.PI) * 0.55;
+      p.y = THREE.MathUtils.lerp(p.y, midArch.y + 0.08, archInfluence * 0.65);
+
+      // Anticlastic saddle curvature:
+      // Edge scallop (catenary pull-in along u=0/1 and v=1)
+      const edgeCurveU = Math.sin(u * Math.PI); // 0 at ribs, 1 at bay center
+      const edgeCurveV = Math.sin(v * Math.PI);
+      const tensionFactor = 1.0 - openness * 0.45; // tighter when open, deeper sag when closed
+      p.y -= edgeCurveU * 0.24 * tensionFactor * (0.35 + 0.65 * v);
+      p.y += edgeCurveV * (1.0 - edgeCurveU) * 0.14;
+
+      return p;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. NUTZFLAECHE ZONES (Matching Spread 3)
+    // -------------------------------------------------------------------------
+    const zone1Mat = new THREE.MeshBasicMaterial({ color: 0xc99c9c, transparent: true, opacity: 0.28, side: THREE.DoubleSide });
+    const zone2Mat = new THREE.MeshBasicMaterial({ color: 0xaa6f6f, transparent: true, opacity: 0.36, side: THREE.DoubleSide });
+    const zone3Mat = new THREE.MeshBasicMaterial({ color: 0x8f5555, transparent: true, opacity: 0.30, side: THREE.DoubleSide });
+
+    // Zone 1: Internal Passageway along central spine (1.7m wide x 9.6m long)
+    const zone1Mesh = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.7), zone1Mat);
+    zone1Mesh.rotation.x = -Math.PI / 2;
+    zone1Mesh.position.set(1.2, 0.015, 0);
+    grpZones.add(zone1Mesh);
+
+    // Zone 2: Flexible Passageway on Row A & Row B (scales dynamically with openness)
+    const zone2A = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.8), zone2Mat);
+    zone2A.rotation.x = -Math.PI / 2;
+    zone2A.position.set(-1.2, 0.014, -1.75);
+    grpZones.add(zone2A);
+
+    const zone2B = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.8), zone2Mat);
+    zone2B.rotation.x = -Math.PI / 2;
+    zone2B.position.set(1.4, 0.014, 1.75);
+    grpZones.add(zone2B);
+
+    // Zone 3: Maximal Passageway extension (0.7m strips)
+    const zone3A = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.75), zone3Mat);
+    zone3A.rotation.x = -Math.PI / 2;
+    zone3A.position.set(-1.2, 0.013, -3.02);
+    grpZones.add(zone3A);
+
+    const zone3B = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 0.75), zone3Mat);
+    zone3B.rotation.x = -Math.PI / 2;
+    zone3B.position.set(1.4, 0.013, 3.02);
+    grpZones.add(zone3B);
+
+    // -------------------------------------------------------------------------
+    // 7. SITE CONTEXT (Matching Spread 2 Isometrie)
+    // -------------------------------------------------------------------------
+    function addContextBox(w, h, d, x, y, z, rotY = 0, corrugated = false) {
+      const boxGeo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(boxGeo, MAT.contextWhite);
+      mesh.position.set(x, y + h / 2, z);
+      mesh.rotation.y = rotY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      grpContext.add(mesh);
+
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), MAT.contextEdge);
+      edges.position.copy(mesh.position);
+      edges.rotation.copy(mesh.rotation);
+      grpContext.add(edges);
+
+      if (corrugated) {
+        const ribLines = [];
+        const step = 0.25;
+        for (let rx = -w / 2 + step; rx < w / 2; rx += step) {
+          ribLines.push(rx, -h / 2, d / 2 + 0.004, rx, h / 2, d / 2 + 0.004);
+          ribLines.push(rx, -h / 2, -d / 2 - 0.004, rx, h / 2, -d / 2 - 0.004);
+        }
+        const rGeo = new THREE.BufferGeometry();
+        rGeo.setAttribute('position', new THREE.Float32BufferAttribute(ribLines, 3));
+        const rMesh = new THREE.LineSegments(rGeo, MAT.contextEdge);
+        rMesh.position.copy(mesh.position);
+        rMesh.rotation.copy(mesh.rotation);
+        grpContext.add(rMesh);
+      }
+      return mesh;
+    }
+
+    // 1. Stacked slatted timber box (left/north of Row A)
+    addContextBox(4.8, 5.4, 4.2, -3.5, 0, -7.8, 0.0);
+    // Slats on timber tower
+    for (let sy = 0.4; sy < 5.2; sy += 0.35) {
+      const slatGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(4.84, 0.08, 4.24));
+      const slat = new THREE.LineSegments(slatGeo, MAT.contextEdge);
+      slat.position.set(-3.5, sy, -7.8);
+      grpContext.add(slat);
+    }
+
+    // 2. Shipping containers flanking the pavilion (like Spread 2!)
+    addContextBox(6.0, 2.6, 2.45, 3.6, 0, -6.8, -0.04, true);
+    addContextBox(6.0, 2.6, 2.45, -7.2, 0, 1.8, 0.02, true);
+    addContextBox(6.0, 2.6, 2.45, 7.6, 0, -4.0, -0.45, true);
+    addContextBox(6.0, 2.6, 2.45, 9.6, 0, 4.5, 0.52, true);
+
+    // 3. White gable-roof exhibition tent in foreground/bottom-left
+    const tentX = -3.8, tentZ = 7.4;
+    addContextBox(6.5, 2.4, 4.2, tentX, 0, tentZ, 0.05);
+    const roofShape = new THREE.ConeGeometry(3.0, 1.4, 4);
+    const roofMesh = new THREE.Mesh(roofShape, MAT.contextWhite);
+    roofMesh.scale.set(1.55, 1.0, 1.0);
+    roofMesh.rotation.y = Math.PI / 4 + 0.05;
+    roofMesh.position.set(tentX, 3.1, tentZ);
+    grpContext.add(roofMesh);
+
+    // 4. Stylized Architectural Trees
+    function addTree(x, z, scale = 1.0) {
+      const tGrp = new THREE.Group();
+      tGrp.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.13 * scale, 2.0 * scale, 7), MAT.treeTrunk);
+      trunk.position.y = 1.0 * scale;
+      trunk.castShadow = true;
+      tGrp.add(trunk);
+
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15 * scale, 1), MAT.treeFoliage);
+      crown.position.y = 2.6 * scale;
+      crown.castShadow = true;
+      tGrp.add(crown);
+
+      const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 * scale, 1), MAT.treeFoliage);
+      crown2.position.set(0.55 * scale, 2.2 * scale, 0.35 * scale);
+      tGrp.add(crown2);
+      grpContext.add(tGrp);
+    }
+
+    [
+      [-9.5, -6.5, 1.1], [-10.2, -2.5, 0.9], [-10.5, 5.5, 1.2],
+      [-8.5, 10.2, 1.0], [3.5, 9.8, 1.1], [11.5, -8.0, 1.25],
+      [13.0, -1.5, 1.0], [12.5, 8.2, 1.15]
+    ].forEach(([tx, tz, ts]) => addTree(tx, tz, ts));
+
+    // -------------------------------------------------------------------------
+    // 8. SCALE FIGURES (Visitors, Café Table, Skateboarder — Matching Spreads 1 & 3)
+    // -------------------------------------------------------------------------
+    function addPerson(x, z, height = 1.72, rotY = 0, pose = 'walk') {
+      const p = new THREE.Group();
+      p.position.set(x, 0, z);
+      p.rotation.y = rotY;
+      const s = height / 1.72;
+
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.16 * s, 0.65 * s, 4, 8), MAT.person);
+      body.position.y = 1.02 * s;
+      body.castShadow = true;
+      p.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.11 * s, 10, 10), MAT.person);
+      head.position.y = 1.58 * s;
+      head.castShadow = true;
+      p.add(head);
+
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.1 * s, 0.68 * s, 8), MAT.person);
+      legs.position.y = 0.34 * s;
+      legs.castShadow = true;
+      p.add(legs);
+
+      if (pose === 'skate') {
+        p.position.y = 0.22;
+        body.rotation.z = 0.15;
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.04, 0.2), MAT.steelHardware);
+        board.position.y = -0.05;
+        board.rotation.z = -0.12;
+        p.add(board);
+      }
+
+      grpPeople.add(p);
+    }
+
+    // Parent + child walking along Internal Passageway (like Spread 3)
+    addPerson(0.8, 0.15, 1.76, Math.PI / 2);
+    addPerson(0.7, -0.35, 1.18, Math.PI / 2);
+    // Skateboarder in Flexible Passageway (like Spread 3)
+    addPerson(-0.85, 2.0, 1.7, 0.2, 'skate');
+    // Visitors exploring the plaza & fanning bays
+    addPerson(4.6, 1.2, 1.68, -0.8);
+    addPerson(-2.9, -2.0, 1.74, 0.5);
+    addPerson(6.5, -0.5, 1.72, -1.2);
+
+    // Small cafe table & chairs under bay (like Seitenansicht Spread 1)
+    const tableGrp = new THREE.Group();
+    tableGrp.position.set(-1.2, 0, -2.1);
+    const tableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 16), MAT.contextWhite);
+    tableTop.position.y = 0.74;
+    tableTop.castShadow = true;
+    tableGrp.add(tableTop);
+    const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.74, 8), MAT.steelHardware);
+    tableLeg.position.y = 0.37;
+    tableGrp.add(tableLeg);
+    grpPeople.add(tableGrp);
+
+    // -------------------------------------------------------------------------
+    // 9. UPDATE FUNCTION (Kinetic Slider + Fusspunkt Explode)
+    // -------------------------------------------------------------------------
+    let currentOpenness = 0.65; // 0..1
+    let targetOpenness = 0.65;
+    let autoFlow = false;
+    let explodeMode = false;
+    let currentExplode = 0;
+    let foundationMode = 'gravel'; // 'gravel' | 'platform'
+
+    function getSlidingCorner(st, openness) {
+      // As openness goes 0 -> 1:
+      // The outer membrane attachment slides horizontally outward toward the mast pulley
+      // and lifts slightly in height (opening up Zone 2 + Zone 3).
+      const distOut = THREE.MathUtils.lerp(2.25, 3.65, openness);
+      const height = THREE.MathUtils.lerp(1.58, 2.38, openness);
+      return st.innerBase.clone()
+        .addScaledVector(st.dir, distOut)
+        .add(new THREE.Vector3(0, height, 0));
+    }
+
+    function updatePavilion(openness) {
+      // Rotate pulley wheels proportionally
+      pulleyWheels.forEach((w) => {
+        w.rotation.x = openness * Math.PI * 3.0;
+      });
+
+      // Update each outer bay
+      bayVisuals.forEach(({ bay, surfGeo, gridGeo, edgeGeo, cableGeo, gridStep }) => {
+        const c00 = bay.left.innerCrest;
+        const c10 = bay.right.innerCrest;
+        const mL = bay.left.midSupport;
+        const mR = bay.right.midSupport;
+        const c01 = getSlidingCorner(bay.left, openness);
+        const c11 = getSlidingCorner(bay.right, openness);
+
+        const posAttr = surfGeo.getAttribute('position');
+        const gridAttr = gridGeo.getAttribute('position');
+        const edgeAttr = edgeGeo.getAttribute('position');
+
+        // Fill surface vertices
+        const pts = [];
+        for (let v = 0; v <= SEGS_V; v++) {
+          const vf = v / SEGS_V;
+          for (let u = 0; u <= SEGS_U; u++) {
+            const uf = u / SEGS_U;
+            const pt = evalBayPoint(uf, vf, c00, c10, c01, c11, mL, mR, openness);
+            pts.push(pt);
+            const idx = v * (SEGS_U + 1) + u;
+            posAttr.setXYZ(idx, pt.x, pt.y, pt.z);
+          }
+        }
+        posAttr.needsUpdate = true;
+        surfGeo.computeVertexNormals();
+
+        // Fill U-V grid lines
+        let gIdx = 0;
+        for (let v = 0; v <= SEGS_V; v += gridStep) {
+          for (let u = 0; u < SEGS_U; u++) {
+            const pA = pts[v * (SEGS_U + 1) + u];
+            const pB = pts[v * (SEGS_U + 1) + u + 1];
+            gridAttr.setXYZ(gIdx++, pA.x, pA.y + 0.004, pA.z);
+            gridAttr.setXYZ(gIdx++, pB.x, pB.y + 0.004, pB.z);
+          }
+        }
+        for (let u = 0; u <= SEGS_U; u += gridStep) {
+          for (let v = 0; v < SEGS_V; v++) {
+            const pA = pts[v * (SEGS_U + 1) + u];
+            const pB = pts[(v + 1) * (SEGS_U + 1) + u];
+            gridAttr.setXYZ(gIdx++, pA.x, pA.y + 0.004, pA.z);
+            gridAttr.setXYZ(gIdx++, pB.x, pB.y + 0.004, pB.z);
+          }
+        }
+        gridAttr.needsUpdate = true;
+
+        // Fill perimeter edge cables
+        let eIdx = 0;
+        for (let u = 0; u < SEGS_U; u++) {
+          // v = 0 edge
+          const p0A = pts[u], p0B = pts[u + 1];
+          edgeAttr.setXYZ(eIdx++, p0A.x, p0A.y, p0A.z);
+          edgeAttr.setXYZ(eIdx++, p0B.x, p0B.y, p0B.z);
+          // v = SEGS_V edge
+          const off = SEGS_V * (SEGS_U + 1);
+          const p1A = pts[off + u], p1B = pts[off + u + 1];
+          edgeAttr.setXYZ(eIdx++, p1A.x, p1A.y, p1A.z);
+          edgeAttr.setXYZ(eIdx++, p1B.x, p1B.y, p1B.z);
+        }
+        for (let v = 0; v < SEGS_V; v++) {
+          // u = 0 edge
+          const p0A = pts[v * (SEGS_U + 1)], p0B = pts[(v + 1) * (SEGS_U + 1)];
+          edgeAttr.setXYZ(eIdx++, p0A.x, p0A.y, p0A.z);
+          edgeAttr.setXYZ(eIdx++, p0B.x, p0B.y, p0B.z);
+          // u = SEGS_U edge
+          const p1A = pts[v * (SEGS_U + 1) + SEGS_U], p1B = pts[(v + 1) * (SEGS_U + 1) + SEGS_U];
+          edgeAttr.setXYZ(eIdx++, p1A.x, p1A.y, p1A.z);
+          edgeAttr.setXYZ(eIdx++, p1B.x, p1B.y, p1B.z);
+        }
+        edgeAttr.needsUpdate = true;
+
+        // Tension cables: corner -> upper pulley -> lower pulley
+        const cAttr = cableGeo.getAttribute('position');
+        cAttr.setXYZ(0, c01.x, c01.y, c01.z);
+        cAttr.setXYZ(1, bay.left.upperPulleyPos.x, bay.left.upperPulleyPos.y, bay.left.upperPulleyPos.z);
+        cAttr.setXYZ(2, bay.left.upperPulleyPos.x, bay.left.upperPulleyPos.y, bay.left.upperPulleyPos.z);
+        cAttr.setXYZ(3, bay.left.lowerPulleyPos.x, bay.left.lowerPulleyPos.y, bay.left.lowerPulleyPos.z);
+
+        cAttr.setXYZ(4, c11.x, c11.y, c11.z);
+        cAttr.setXYZ(5, bay.right.upperPulleyPos.x, bay.right.upperPulleyPos.y, bay.right.upperPulleyPos.z);
+        cAttr.setXYZ(6, bay.right.upperPulleyPos.x, bay.right.upperPulleyPos.y, bay.right.upperPulleyPos.z);
+        cAttr.setXYZ(7, bay.right.lowerPulleyPos.x, bay.right.lowerPulleyPos.y, bay.right.lowerPulleyPos.z);
+        cAttr.needsUpdate = true;
+      });
+
+      // Update Central Canopy Bridges (spanning across Z=0)
+      centralBays.forEach(({ aL, aR, bL, bR, surfGeo, gridGeo, gridStep }) => {
+        const c00 = aL.innerCrest;
+        const c10 = aR.innerCrest;
+        const c01 = bL.innerCrest;
+        const c11 = bR.innerCrest;
+        const posAttr = surfGeo.getAttribute('position');
+        const gridAttr = gridGeo.getAttribute('position');
+
+        const pts = [];
+        for (let v = 0; v <= SEGS_V; v++) {
+          const vf = v / SEGS_V;
+          for (let u = 0; u <= SEGS_U; u++) {
+            const uf = u / SEGS_U;
+            const top = new THREE.Vector3().lerpVectors(c00, c10, uf);
+            const bot = new THREE.Vector3().lerpVectors(c01, c11, uf);
+            const p = new THREE.Vector3().lerpVectors(top, bot, vf);
+            // Vaulted ridge center
+            p.y += Math.sin(vf * Math.PI) * 0.42 - Math.sin(uf * Math.PI) * 0.12 * (1 - openness * 0.3);
+            pts.push(p);
+            posAttr.setXYZ(v * (SEGS_U + 1) + u, p.x, p.y, p.z);
+          }
+        }
+        posAttr.needsUpdate = true;
+        surfGeo.computeVertexNormals();
+
+        let gIdx = 0;
+        for (let v = 0; v <= SEGS_V; v += gridStep) {
+          for (let u = 0; u < SEGS_U; u++) {
+            const pA = pts[v * (SEGS_U + 1) + u];
+            const pB = pts[v * (SEGS_U + 1) + u + 1];
+            gridAttr.setXYZ(gIdx++, pA.x, pA.y + 0.004, pA.z);
+            gridAttr.setXYZ(gIdx++, pB.x, pB.y + 0.004, pB.z);
+          }
+        }
+        for (let u = 0; u <= SEGS_U; u += gridStep) {
+          for (let v = 0; v < SEGS_V; v++) {
+            const pA = pts[v * (SEGS_U + 1) + u];
+            const pB = pts[(v + 1) * (SEGS_U + 1) + u];
+            gridAttr.setXYZ(gIdx++, pA.x, pA.y + 0.004, pA.z);
+            gridAttr.setXYZ(gIdx++, pB.x, pB.y + 0.004, pB.z);
+          }
+        }
+        gridAttr.needsUpdate = true;
+      });
+
+      // Update Nutzfläche zone scales & UI readout
+      const flexScale = THREE.MathUtils.lerp(0.35, 1.0, openness);
+      zone2A.scale.y = flexScale;
+      zone2A.position.z = -0.85 - 0.9 * flexScale;
+      zone2B.scale.y = flexScale;
+      zone2B.position.z = 0.85 + 0.9 * flexScale;
+
+      const z3Op = THREE.MathUtils.clamp((openness - 0.45) / 0.55, 0, 1);
+      zone3Mat.opacity = 0.32 * z3Op;
+
+      const bayArea = 4.0 + 3.6 * openness + 1.4 * Math.max(0, (openness - 0.5) * 2);
+      document.getElementById('area-bay').textContent = `${bayArea.toFixed(1)} m²`;
+      document.getElementById('area-total').textContent = `${(bayArea * 7).toFixed(1)} m²`;
+      document.getElementById('openness-badge').textContent = `${Math.round(openness * 100)} %`;
+    }
+
+    function updateFusspunktVisuals(explodeVal) {
+      footAssemblies.forEach((asm) => {
+        const showBlock = foundationMode === 'gravel';
+        asm.block.visible = showBlock;
+        // Explode all or featured cleanly
+        const e = asm.isFeatured ? explodeVal : explodeVal * 0.45;
+        asm.block.position.y = -0.18 - e * 0.32;
+        asm.anchors.position.y = -e * 0.12;
+        asm.seal.position.y = 0.04 + e * 0.05;
+        asm.plate.position.y = 0.06 + e * 0.18;
+        asm.sleeve.position.y = 0.155 + e * 0.32;
+        asm.bolts.position.y = e * 0.32;
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. CAMERA PRESETS & SMOOTH TRANSITIONS
+    // -------------------------------------------------------------------------
+    const CAM_PRESETS = {
+      iso:   { pos: [14.5, 11.5, 15.5], target: [0.8, 1.3, 0.0] },
+      front: { pos: [-13.5, 2.2, 0.0],  target: [0.5, 1.8, 0.0] },
+      side:  { pos: [0.8, 2.2, 13.5],   target: [0.8, 1.7, 0.0] },
+      top:   { pos: [1.2, 18.5, 0.01],  target: [1.2, 0.0, 0.0] },
+      nutz:  { pos: [-4.6, 4.2, 5.4],   target: [-1.0, 1.2, 1.3] },
+      foot:  { pos: [-1.45, 0.55, 1.75], target: [-2.4, 0.15, 0.85] }
+    };
+
+    let camAnim = null;
+
+    function goToPreset(name) {
+      const p = CAM_PRESETS[name];
+      if (!p) return;
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...p.pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...p.target),
+        progress: 0
+      };
+      document.querySelectorAll('.cam-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cam === name);
+      });
+      // Automatically turn on explode when inspecting Fusspunkt
+      if (name === 'foot') {
+        explodeMode = true;
+        document.getElementById('toggle-explode').checked = true;
+      }
+    }
+
+    controls.addEventListener('start', () => {
+      camAnim = null; // user takes over smoothly
+    });
+
+    // -------------------------------------------------------------------------
+    // 11. UI EVENT BINDINGS
+    // -------------------------------------------------------------------------
+    const slider = document.getElementById('openness-slider');
+    slider.addEventListener('input', (e) => {
+      autoFlow = false;
+      document.getElementById('btn-autoflow').classList.remove('active');
+      targetOpenness = parseFloat(e.target.value) / 100;
+    });
+
+    document.getElementById('btn-autoflow').addEventListener('click', (e) => {
+      autoFlow = !autoFlow;
+      e.target.classList.toggle('active', autoFlow);
+    });
+
+    document.getElementById('btn-preset-closed').addEventListener('click', () => {
+      autoFlow = false;
+      document.getElementById('btn-autoflow').classList.remove('active');
+      targetOpenness = 0.05;
+      slider.value = 5;
+    });
+
+    document.getElementById('btn-preset-open').addEventListener('click', () => {
+      autoFlow = false;
+      document.getElementById('btn-autoflow').classList.remove('active');
+      targetOpenness = 1.0;
+      slider.value = 100;
+    });
+
+    document.getElementById('btn-gravel').addEventListener('click', () => {
+      foundationMode = 'gravel';
+      document.getElementById('btn-gravel').classList.add('active');
+      document.getElementById('btn-platform').classList.remove('active');
+    });
+
+    document.getElementById('btn-platform').addEventListener('click', () => {
+      foundationMode = 'platform';
+      document.getElementById('btn-platform').classList.add('active');
+      document.getElementById('btn-gravel').classList.remove('active');
+    });
+
+    document.getElementById('toggle-explode').addEventListener('change', (e) => {
+      explodeMode = e.target.checked;
+    });
+
+    document.getElementById('layer-membrane').addEventListener('change', (e) => { grpMembrane.visible = e.target.checked; });
+    document.getElementById('layer-structure').addEventListener('change', (e) => { grpStructure.visible = e.target.checked; });
+    document.getElementById('layer-zones').addEventListener('change', (e) => { grpZones.visible = e.target.checked; });
+    document.getElementById('layer-context').addEventListener('change', (e) => { grpContext.visible = e.target.checked; });
+    document.getElementById('layer-people').addEventListener('change', (e) => { grpPeople.visible = e.target.checked; });
+
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => goToPreset(btn.dataset.cam));
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // -------------------------------------------------------------------------
+    // 12. ANIMATION LOOP
+    // -------------------------------------------------------------------------
+    const clock = new THREE.Clock();
+    updatePavilion(currentOpenness);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      if (autoFlow) {
+        targetOpenness = 0.5 + 0.45 * Math.sin(elapsed * 0.9);
+        slider.value = Math.round(targetOpenness * 100);
+      }
+
+      if (Math.abs(currentOpenness - targetOpenness) > 0.0005) {
+        currentOpenness = THREE.MathUtils.lerp(currentOpenness, targetOpenness, Math.min(1, dt * 8));
+        updatePavilion(currentOpenness);
+      }
+
+      const targetExplode = explodeMode ? 1.0 : 0.0;
+      if (Math.abs(currentExplode - targetExplode) > 0.001) {
+        currentExplode = THREE.MathUtils.lerp(currentExplode, targetExplode, Math.min(1, dt * 7));
+        updateFusspunktVisuals(currentExplode);
+      }
+
+      if (camAnim) {
+        camAnim.progress = Math.min(1, camAnim.progress + dt * 1.9);
+        const t = camAnim.progress < 0.5
+          ? 4 * camAnim.progress * camAnim.progress * camAnim.progress
+          : 1 - Math.pow(-2 * camAnim.progress + 2, 3) / 2;
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, t);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, t);
+        if (camAnim.progress >= 1) camAnim = null;
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
