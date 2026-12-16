@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Аня и её кисть — Киноистория</title>
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel: #0d1117;
+      --text: #f4f1ea;
+      --muted: #9aa4b2;
+      --gold: #e2a866;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 20%, #151b24 0%, var(--bg) 75%);
+      color: var(--text);
+      font-family: "Georgia", "Times New Roman", serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .cinema-shell {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #040609;
+      overflow: hidden;
+    }
+
+    /* Scene Layers with Slow Cinematic Motion */
+    .scene-container {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 2.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .scene-container.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scene-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.07) translate(0, 0);
+      transition: transform 18s cubic-bezier(0.15, 0.75, 0.25, 1);
+    }
+
+    .scene-container.active .scene-img {
+      transform: scale(1.0) translate(-0.6%, -0.4%);
+    }
+
+    /* Lighting Color Grades per Act */
+    .color-grade {
+      position: absolute;
+      inset: 0;
+      mix-blend-mode: multiply;
+      pointer-events: none;
+      transition: background 2.5s ease;
+    }
+    .grade-0 { background: linear-gradient(180deg, rgba(20, 32, 48, 0.35) 0%, rgba(10, 14, 22, 0.58) 100%); }
+    .grade-1 { background: linear-gradient(180deg, rgba(45, 40, 48, 0.14) 0%, rgba(20, 16, 22, 0.42) 100%); }
+    .grade-2 { background: linear-gradient(180deg, rgba(255, 235, 205, 0.12) 0%, rgba(26, 18, 12, 0.32) 100%); }
+
+    /* Particles Canvas (Snow & Golden Dust) */
+    canvas#particles {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Letterbox Bars */
+    .letterbox {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 7%;
+      background: #040507;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .letterbox.top { top: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+    .letterbox.bottom { bottom: 0; border-top: 1px solid rgba(255, 255, 255, 0.03); }
+
+    /* Cinematic Vignette */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 45%, rgba(0, 0, 0, 0.65) 100%);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* HUD Header */
+    .hud-top {
+      position: absolute;
+      top: 9%;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(244, 241, 234, 0.78);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    /* Subtitles / Story Narration */
+    .subtitle-wrap {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 11%;
+      z-index: 6;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .subtitle-wrap.fading {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .subtitle-wrap.hidden-by-user {
+      opacity: 0 !important;
+      visibility: hidden;
+    }
+
+    .subtitle-ru {
+      display: inline-block;
+      max-width: 820px;
+      font-size: clamp(16px, 2.2vw, 23px);
+      line-height: 1.48;
+      color: #fcf9f2;
+      text-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.95),
+        0 4px 16px rgba(0, 0, 0, 0.9);
+      padding: 8px 18px;
+      background: rgba(6, 8, 12, 0.48);
+      backdrop-filter: blur(4px);
+      border-radius: 6px;
+    }
+
+    /* Start Overlay */
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      background: radial-gradient(circle at center, rgba(16, 22, 30, 0.9) 0%, rgba(5, 7, 10, 0.97) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      gap: 14px;
+    }
+
+    .start-overlay.hidden {
+      display: none;
+    }
+
+    .film-tag {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .start-overlay h1 {
+      font-size: clamp(26px, 4.2vw, 42px);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+    }
+
+    .start-overlay p {
+      max-width: 500px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .btn-start {
+      margin-top: 10px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--gold);
+      padding: 12px 32px;
+      border-radius: 999px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-start:hover {
+      background: var(--gold);
+      color: #0b0d10;
+      transform: translateY(-1px);
+    }
+
+    /* Controls */
+    .controls {
+      padding: 14px 20px;
+      background: #090c10;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: #141a24;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #1d2635;
+    }
+
+    .ctrl-btn.active {
+      border-color: var(--gold);
+      color: #f6cf9e;
+    }
+
+    .timeline {
+      flex: 1 1 200px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .track {
+      flex: 1;
+      height: 5px;
+      background: #19212c;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4d6885, #d69756, #e5bf65);
+      transition: width 0.15s linear;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cinema-shell">
+    <div class="viewport">
+
+      <!-- ACT I: ILLNESS -->
+      <div class="scene-container active" id="scene0">
+        <img class="scene-img" src="illness.jpeg" alt="Аня болеет зимой" />
+        <div class="color-grade grade-0"></div>
+      </div>
+
+      <!-- ACT II: RECOVERY & SKETCHING -->
+      <div class="scene-container" id="scene1">
+        <img class="scene-img" src="recovery.jpeg" alt="Аня выздоравливает и делает набросок" />
+        <div class="color-grade grade-1"></div>
+      </div>
+
+      <!-- ACT III: FULLY HEALED & PAINTING -->
+      <div class="scene-container" id="scene2">
+        <img class="scene-img" src="healed.jpeg" alt="Аня рисует у мольберта" />
+        <div class="color-grade grade-2"></div>
+      </div>
+
+      <canvas id="particles"></canvas>
+      <div class="vignette"></div>
+      <div class="letterbox top"></div>
+      <div class="letterbox bottom"></div>
+
+      <div class="hud-top">
+        <span id="actLabel">Акт I · Зима</span>
+        <span id="timeLabel">00:00 / 00:50</span>
+      </div>
+
+      <div class="subtitle-wrap" id="subtitleWrap">
+        <div class="subtitle-ru" id="subtitleRu"></div>
+      </div>
+
+      <!-- Play Overlay -->
+      <div class="start-overlay" id="startOverlay">
+        <div class="film-tag">Киноистория</div>
+        <h1>Аня и её кисть</h1>
+        <p>
+          Атмосферная история о том, как молодая художница заболела зимой,
+          медленно пошла на поправку и вернулась к живописи.
+        </p>
+        <button class="btn-start" id="startBtn">Смотреть историю ▶</button>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <div class="btn-row">
+        <button class="ctrl-btn" id="playPauseBtn">Пауза</button>
+        <button class="ctrl-btn" id="restartBtn">Сначала</button>
+        <button class="ctrl-btn active" id="musicBtn">Музыка: Вкл</button>
+        <button class="ctrl-btn active" id="voiceBtn">Озвучка: Вкл</button>
+        <button class="ctrl-btn active" id="subBtn">Субтитры: Вкл</button>
+      </div>
+      <div class="timeline">
+        <div class="track"><div class="fill" id="progressFill"></div></div>
+        <span id="phaseLabel">Болезнь</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =================================================================
+    // EASY TIMING & SNOW SETTINGS — Adjust values here
+    // =================================================================
+    const SPEECH_RATE = 0.9;        // Narrator speed (0.8 = slower, 1.0 = normal)
+    const WAIT_FOR_VOICE = true;    // Wait for narrator to finish before switching beats
+    const PAUSE_AFTER_VOICE = 0.8;  // Extra pause (seconds) after narrator finishes a line
+
+    // Snowfall area (fractions of screen width/height: 0.0 to 1.0)
+    // Adjust xMax to make the snow narrower/wider on the left window
+    const SNOW_WINDOW = {
+      xMin: 0.0,   // Left edge of window (0%)
+      xMax: 0.27,  // Right edge of window (27% of screen width)
+      yMin: 0.0,   // Top of window (0%)
+      yMax: 0.65   // Bottom of window / sill (65% of screen height)
+    };
+
+    // Adjust `duration` (in seconds) for each individual line below:
+    const beats = [
+      {
+        duration: 8.5, scene: 0, act: "Акт I · Зима", phase: "Болезнь", mood: "sick",
+        ru: "Зимой юная художница Аня тяжело заболела — жар и усталость приковали её к постели."
+      },
+      {
+        duration: 8.5, scene: 0, act: "Акт I · Тишина", phase: "Болезнь", mood: "sick",
+        ru: "Палитра остыла, альбом закрылся, и даже привычные цвета казались далёкими и тусклыми."
+      },
+      {
+        duration: 8.5, scene: 1, act: "Акт II · Рассвет", phase: "Выздоровление", mood: "recovering",
+        ru: "Через несколько дней жар отступил. Горячий чай согрел руки, а в окно заглянул робкий рассвет."
+      },
+      {
+        duration: 8.0, scene: 1, act: "Акт II · Первый штрих", phase: "Выздоровление", mood: "recovering",
+        ru: "Аня осторожно взяла карандаш и сделала первый лёгкий набросок — зелёную веточку надежды."
+      },
+      {
+        duration: 8.5, scene: 2, act: "Акт III · Золотой час", phase: "Выздоровела", mood: "healthy",
+        ru: "Болезнь осталась позади. Яркий солнечный свет наполнил мастерскую, и щёки Ани снова заалели."
+      },
+      {
+        duration: 8.0, scene: 2, act: "Акт III · Живой холст", phase: "Выздоровела", mood: "healthy",
+        ru: "Кисть снова затанцевала по холсту — рождался цветущий луг, полный жизни и света."
+      }
+    ];
+
+    // Automatically calculate start/end timestamps & total duration
+    let TOTAL_DURATION = 0;
+    beats.forEach(b => {
+      b.start = TOTAL_DURATION;
+      TOTAL_DURATION += b.duration;
+      b.end = TOTAL_DURATION;
+    });
+
+    // --- Atmospheric Particle Overlay (Window Snow & Room Dust) ---
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+
+    let cw = canvas.width = canvas.offsetWidth || 1280;
+    let ch = canvas.height = canvas.offsetHeight || 720;
+    window.addEventListener("resize", () => {
+      cw = canvas.width = canvas.offsetWidth;
+      ch = canvas.height = canvas.offsetHeight;
+    });
+
+    // Snowflakes confined to the window area
+    const snowFlakes = Array.from({ length: 45 }, () => ({
+      x: (SNOW_WINDOW.xMin + Math.random() * (SNOW_WINDOW.xMax - SNOW_WINDOW.xMin)) * cw,
+      y: (SNOW_WINDOW.yMin + Math.random() * (SNOW_WINDOW.yMax - SNOW_WINDOW.yMin)) * ch,
+      r: 0.8 + Math.random() * 1.6,
+      vx: -0.25 + Math.random() * 0.4,
+      vy: 0.55 + Math.random() * 0.85,
+      alpha: 0.25 + Math.random() * 0.5,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // Warm golden dust motes floating across the room during recovery/healed
+    const dustMotes = Array.from({ length: 45 }, () => ({
+      x: Math.random() * cw,
+      y: Math.random() * ch,
+      r: 0.8 + Math.random() * 1.8,
+      vx: -0.2 + Math.random() * 0.4,
+      vy: 0.2 + Math.random() * 0.4,
+      alpha: 0.2 + Math.random() * 0.5,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    let currentMood = "sick";
+
+    function updateParticles() {
+      ctx.clearRect(0, 0, cw, ch);
+
+      if (currentMood === "sick") {
+        // Clip strictly to the SNOW_WINDOW rectangle so snow never enters the room
+        const winX = SNOW_WINDOW.xMin * cw;
+        const winY = SNOW_WINDOW.yMin * ch;
+        const winW = (SNOW_WINDOW.xMax - SNOW_WINDOW.xMin) * cw;
+        const winH = (SNOW_WINDOW.yMax - SNOW_WINDOW.yMin) * ch;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(winX, winY, winW, winH);
+        ctx.clip();
+
+        snowFlakes.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx + Math.sin(Date.now() * 0.0012 + p.phase) * 0.18;
+
+          if (p.y > winY + winH) {
+            p.y = winY - 4;
+            p.x = winX + Math.random() * winW;
+          }
+          if (p.x < winX) p.x = winX + winW;
+          if (p.x > winX + winW) p.x = winX;
+
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(215, 232, 248, ${p.alpha * 0.8})`;
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      } else {
+        dustMotes.forEach(p => {
+          p.y += p.vy * 0.6;
+          p.x += p.vx + Math.sin(Date.now() * 0.001 + p.phase) * 0.2;
+
+          if (p.y > ch) { p.y = -5; p.x = Math.random() * cw; }
+          if (p.x > cw || p.x < 0) p.x = Math.random() * cw;
+
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(252, 218, 155, ${p.alpha * (currentMood === "healthy" ? 0.85 : 0.55)})`;
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      requestAnimationFrame(updateParticles);
+    }
+    requestAnimationFrame(updateParticles);
+
+    // --- Generative Cinematic Music Engine ---
+    class CinematicScore {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.playing = false;
+        this.mood = "sick";
+        this.timer = null;
+        this.step = 0;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      }
+
+      setMood(m) { this.mood = m; currentMood = m; }
+
+      setEnabled(v) {
+        this.enabled = v;
+        if (!v) this.stop();
+        else if (this.playing) this.start();
+      }
+
+      playTone(freq, dur, vol, type = "sine") {
+        if (!this.ctx || !this.enabled || !this.playing) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.05);
+      }
+
+      start() {
+        this.stop();
+        if (!this.enabled || !this.playing) return;
+        this.unlock();
+
+        const scales = {
+          sick: [146.83, 174.61, 220.0, 261.63],
+          recovering: [196.0, 246.94, 293.66, 329.63],
+          healthy: [261.63, 329.63, 392.0, 493.88, 523.25]
+        };
+
+        this.timer = setInterval(() => {
+          if (!this.playing || !this.enabled) return;
+          const notes = scales[this.mood] || scales.sick;
+          const bass = notes[0] * 0.5;
+          const melody = notes[this.step % notes.length];
+
+          if (this.step % 4 === 0) {
+            this.playTone(bass, 3.2, 0.045, "triangle");
+          }
+          this.playTone(melody, 1.4, this.mood === "sick" ? 0.03 : 0.05, "sine");
+          this.step++;
+        }, 780);
+      }
+
+      stop() {
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      }
+    }
+
+    // --- Smart Narration Player ---
+    let voiceDone = true;
+    let postVoiceElapsed = 0;
+
+    function speakRu(text, enabled) {
+      if (!enabled || !("speechSynthesis" in window)) {
+        voiceDone = true;
+        postVoiceElapsed = PAUSE_AFTER_VOICE;
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        voiceDone = false;
+        postVoiceElapsed = 0;
+
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "ru-RU";
+        u.rate = SPEECH_RATE;
+
+        const voices = window.speechSynthesis.getVoices();
+        const ru = voices.find(v => v.lang && v.lang.toLowerCase().startsWith("ru"));
+        if (ru) u.voice = ru;
+
+        u.onend = () => { voiceDone = true; postVoiceElapsed = 0; };
+        u.onerror = () => { voiceDone = true; postVoiceElapsed = PAUSE_AFTER_VOICE; };
+
+        window.speechSynthesis.speak(u);
+      } catch (_) {
+        voiceDone = true;
+        postVoiceElapsed = PAUSE_AFTER_VOICE;
+      }
+    }
+
+    // --- Player Core ---
+    const score = new CinematicScore();
+    let playing = false, musicOn = true, voiceOn = true, subtitlesOn = true;
+    let currentBeat = -1, beatElapsed = 0, lastTs = null, animId = null, finished = false;
+
+    const actLabel = document.getElementById("actLabel");
+    const timeLabel = document.getElementById("timeLabel");
+    const phaseLabel = document.getElementById("phaseLabel");
+    const progressFill = document.getElementById("progressFill");
+    const subtitleWrap = document.getElementById("subtitleWrap");
+    const subtitleRu = document.getElementById("subtitleRu");
+    const startOverlay = document.getElementById("startOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const musicBtn = document.getElementById("musicBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const subBtn = document.getElementById("subBtn");
+
+    function fmt(s) {
+      const n = Math.max(0, Math.min(Math.floor(s), Math.floor(TOTAL_DURATION)));
+      const mm = String(Math.floor(n / 60)).padStart(2, "0");
+      const ss = String(n % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    timeLabel.textContent = `00:00 / ${fmt(TOTAL_DURATION)}`;
+
+    function enterBeat(idx, speak = true) {
+      const b = beats[idx];
+      if (!b) return;
+
+      currentBeat = idx;
+      beatElapsed = 0;
+
+      actLabel.textContent = b.act;
+      phaseLabel.textContent = b.phase;
+      score.setMood(b.mood);
+
+      document.querySelectorAll(".scene-container").forEach((el, i) => {
+        el.classList.toggle("active", i === b.scene);
+      });
+
+      subtitleWrap.classList.add("fading");
+      setTimeout(() => {
+        subtitleRu.textContent = b.ru;
+        subtitleWrap.classList.remove("fading");
+      }, 200);
+
+      if (speak && playing) {
+        speakRu(b.ru, voiceOn);
+      } else {
+        voiceDone = true;
+        postVoiceElapsed = PAUSE_AFTER_VOICE;
+      }
+    }
+
+    function loop(ts) {
+      if (!playing) return;
+      if (lastTs === null) lastTs = ts;
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+
+      const b = beats[currentBeat];
+      if (!b) return;
+
+      beatElapsed += dt;
+      if (voiceDone) postVoiceElapsed += dt;
+
+      const minTimeReached = beatElapsed >= b.duration;
+      const voiceReady = !WAIT_FOR_VOICE || !voiceOn || (voiceDone && postVoiceElapsed >= PAUSE_AFTER_VOICE);
+      const safetyCapReached = beatElapsed >= b.duration + 8.0;
+
+      if ((minTimeReached && voiceReady) || safetyCapReached) {
+        if (currentBeat + 1 < beats.length) {
+          enterBeat(currentBeat + 1, true);
+        } else {
+          finished = true;
+          playing = false;
+          score.playing = false;
+          score.stop();
+          progressFill.style.width = "100%";
+          timeLabel.textContent = `${fmt(TOTAL_DURATION)} / ${fmt(TOTAL_DURATION)}`;
+          playPauseBtn.textContent = "Воспроизвести";
+          return;
+        }
+      }
+
+      const activeBeat = beats[currentBeat];
+      const displayTime = activeBeat.start + Math.min(beatElapsed, activeBeat.duration);
+      progressFill.style.width = `${(displayTime / TOTAL_DURATION) * 100}%`;
+      timeLabel.textContent = `${fmt(displayTime)} / ${fmt(TOTAL_DURATION)}`;
+
+      animId = requestAnimationFrame(loop);
+    }
+
+    function play() {
+      score.unlock();
+      playing = true;
+      finished = false;
+      score.playing = true;
+      lastTs = null;
+      playPauseBtn.textContent = "Пауза";
+      score.start();
+
+      if (currentBeat === -1) {
+        enterBeat(0, true);
+      } else {
+        speakRu(beats[currentBeat].ru, voiceOn);
+      }
+      cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(loop);
+    }
+
+    function pause() {
+      playing = false;
+      score.playing = false;
+      score.stop();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      voiceDone = true;
+      playPauseBtn.textContent = "Продолжить";
+      cancelAnimationFrame(animId);
+    }
+
+    function restart() {
+      currentBeat = -1;
+      beatElapsed = 0;
+      lastTs = null;
+      finished = false;
+      progressFill.style.width = "0%";
+      timeLabel.textContent = `00:00 / ${fmt(TOTAL_DURATION)}`;
+      play();
+    }
+
+    startBtn.addEventListener("click", () => {
+      startOverlay.classList.add("hidden");
+      restart();
+    });
+
+    playPauseBtn.addEventListener("click", () => {
+      if (!startOverlay.classList.contains("hidden")) {
+        startOverlay.classList.add("hidden");
+        restart();
+        return;
+      }
+      if (playing) pause();
+      else finished ? restart() : play();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      startOverlay.classList.add("hidden");
+      restart();
+    });
+
+    musicBtn.addEventListener("click", () => {
+      musicOn = !musicOn;
+      musicBtn.textContent = musicOn ? "Музыка: Вкл" : "Музыка: Выкл";
+      musicBtn.classList.toggle("active", musicOn);
+      score.setEnabled(musicOn);
+    });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceOn = !voiceOn;
+      voiceBtn.textContent = voiceOn ? "Озвучка: Вкл" : "Озвучка: Выкл";
+      voiceBtn.classList.toggle("active", voiceOn);
+      if (!voiceOn) {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        voiceDone = true;
+        postVoiceElapsed = PAUSE_AFTER_VOICE;
+      } else if (playing && currentBeat !== -1) {
+        speakRu(beats[currentBeat].ru, true);
+      }
+    });
+
+    subBtn.addEventListener("click", () => {
+      subtitlesOn = !subtitlesOn;
+      subBtn.textContent = subtitlesOn ? "Субтитры: Вкл" : "Субтитры: Выкл";
+      subBtn.classList.toggle("active", subtitlesOn);
+      subtitleWrap.classList.toggle("hidden-by-user", !subtitlesOn);
+    });
+  </script>
+</body>
+</html>
