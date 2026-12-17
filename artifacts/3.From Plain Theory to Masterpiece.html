@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>From Math Theory to Masterpiece — Interactive Layer Lab</title>
+<style>
+  :root {
+    --bg: #0d1017;
+    --panel: #151a24;
+    --panel-2: #1c2331;
+    --border: #2a3447;
+    --text: #f3efe6;
+    --muted: #96a0b5;
+    --gold: #eab308;
+    --cyan: #38bdf8;
+    --rose: #fb7185;
+    --green: #4ade80;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+  }
+
+  header {
+    background: rgba(13,16,23,0.95);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+  }
+
+  .head-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  h1 { margin: 0; font-size: 18px; }
+  .sub { font-size: 12px; color: var(--muted); }
+
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn:hover { border-color: #526384; background: #232c3d; }
+  .btn.primary { background: var(--gold); color: #0d1017; border-color: var(--gold); }
+  .btn.primary:hover { background: #f6c31c; }
+  .btn.cyan {
+    background: rgba(56,189,248,0.15);
+    color: var(--cyan);
+    border-color: rgba(56,189,248,0.45);
+  }
+  .btn.active-chip {
+    background: rgba(234,179,8,0.18);
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  /* Layer Toggles */
+  .layers-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 860px) { .layers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .layers-grid { grid-template-columns: 1fr; } }
+
+  .layer-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .layer-card:hover { border-color: #4f6080; }
+  .layer-card.on { border-color: var(--accent, var(--gold)); background: rgba(255,255,255,0.04); }
+
+  .layer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: #0d1017;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .layer-card.on .pill {
+    background: var(--accent, var(--gold));
+    color: #0d1017;
+    border-color: transparent;
+  }
+
+  .layer-desc {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .status-bar strong { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div>
+      <h1>From Plain Theory to Masterpiece</h1>
+      <div class="sub">One simple 4-bar tune — stack the missing musical layers live</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="playBtn">▶ Play Piece</button>
+      <button class="btn" id="stopBtn">■ Stop</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- PRESETS -->
+  <div class="card" style="padding: 14px 18px;">
+    <div class="btn-row" style="justify-content:space-between;">
+      <div class="btn-row">
+        <span style="font-size:12px; color:var(--muted);">Quick Compare:</span>
+        <button class="btn preset-btn active-chip" data-mask="0">0. Robotic (Plain Notes)</button>
+        <button class="btn preset-btn" data-mask="1">1. + Chords</button>
+        <button class="btn preset-btn" data-mask="3">2. + Counterpoint</button>
+        <button class="btn preset-btn" data-mask="7">3. + Suspensions</button>
+        <button class="btn preset-btn" data-mask="15">4. Full Expression</button>
+      </div>
+      <span style="font-size:12px; color:var(--cyan); font-family:var(--mono);" id="modeLabel">Mode: Plain Scale Only</span>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE LAYER SWITCHES -->
+  <div class="layers-grid">
+    <div class="layer-card" id="togChords" style="--accent: var(--cyan);">
+      <div class="layer-top"><span>1. Moving Chords</span><span class="pill">OFF</span></div>
+      <div class="layer-desc">Adds changing harmony (Am → Dm → G → E → Am) beneath the same melody.</div>
+    </div>
+
+    <div class="layer-card" id="togBass" style="--accent: var(--green);">
+      <div class="layer-top"><span>2. Contrary Bass</span><span class="pill">OFF</span></div>
+      <div class="layer-desc">A walking cello line climbs up whenever the top melody walks down.</div>
+    </div>
+
+    <div class="layer-card" id="togSusp" style="--accent: var(--rose);">
+      <div class="layer-top"><span>3. Clashes &amp; Sighs</span><span class="pill">OFF</span></div>
+      <div class="layer-desc">Adds leaning "wrong" notes (appoggiaturas) &amp; G# tension before resolving.</div>
+    </div>
+
+    <div class="layer-card" id="togExpr" style="--accent: var(--gold);">
+      <div class="layer-top"><span>4. Human Feel</span><span class="pill">OFF</span></div>
+      <div class="layer-desc">Swells dynamics, warms timbre, and slows down tenderly (<em>rubato</em>) at ends.</div>
+    </div>
+
+    <div class="layer-card" id="togDecep" style="--accent: var(--violet);">
+      <div class="layer-top"><span>5. Surprise Ending</span><span class="pill">OFF</span></div>
+      <div class="layer-desc">Deceptive cadence: swaps the final Home chord (Am) for bittersweet Fmaj7.</div>
+    </div>
+  </div>
+
+  <!-- SCORE / PIANO ROLL VISUALIZER -->
+  <div class="card">
+    <div class="legend">
+      <span><i class="dot" style="background:var(--gold);"></i> Plain Melody</span>
+      <span><i class="dot" style="background:var(--rose);"></i> Tension / "Outside" Notes</span>
+      <span><i class="dot" style="background:var(--cyan);"></i> Harmony Chords</span>
+      <span><i class="dot" style="background:var(--green);"></i> Contrary-Motion Bass</span>
+    </div>
+
+    <svg id="scoreSvg" viewBox="0 0 920 300" width="100%" style="display:block; background:#0b0e14; border:1px solid var(--border); border-radius:10px;"></svg>
+
+    <div class="status-bar">
+      <div id="barCommentary">Currently playing: <strong>Plain diatonic notes</strong> on a strict grid. Notice how boxy it feels.</div>
+      <div style="font-family:var(--mono); color:var(--gold);" id="chordReadout">Bar 1–4: No Harmony</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+(() => {
+  // ==================== AUDIO ENGINE ====================
+  let ctx = null;
+  let comp = null;
+  let activeNodes = [];
+  let visualTimers = [];
+  let isPlaying = false;
+
+  function ensureAudio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 4;
+      const master = ctx.createGain();
+      master.gain.value = 0.72;
+      comp.connect(master);
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  function playVoice(midi, startTime, dur, role, expressive) {
+    const c = ensureAudio();
+    const freq = midiToFreq(midi);
+    const osc = c.createOscillator();
+    const osc2 = c.createOscillator();
+    const filt = c.createBiquadFilter();
+    const gain = c.createGain();
+
+    if (role === 'melody') {
+      osc.type = expressive ? 'sawtooth' : 'triangle';
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * (expressive ? 1.002 : 1), startTime);
+
+      // Gentle expressive vibrato on longer notes
+      if (expressive && dur > 0.45) {
+        const lfo = c.createOscillator();
+        const lfoG = c.createGain();
+        lfo.frequency.value = 5.2;
+        lfoG.gain.setValueAtTime(0, startTime);
+        lfoG.gain.linearRampToValueAtTime(freq * 0.006, startTime + 0.25);
+        lfo.connect(lfoG);
+        lfoG.connect(osc.frequency);
+        lfo.start(startTime);
+        lfo.stop(startTime + dur + 0.05);
+        activeNodes.push(lfo);
+      }
+
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(expressive ? freq * 5.2 : freq * 3, startTime);
+      filt.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 300), startTime + dur);
+
+      const peak = expressive ? 0.24 : 0.22;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + (expressive ? 0.035 : 0.008));
+      gain.gain.setValueAtTime(peak * (expressive ? 0.85 : 0.7), startTime + dur * 0.6);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+    } else if (role === 'bass') {
+      osc.type = 'sawtooth';
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq, startTime);
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(expressive ? 480 : 380, startTime);
+      const peak = expressive ? 0.24 : 0.2;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+    } else { // chord pad
+      osc.type = 'triangle';
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq, startTime);
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(expressive ? 1400 : 1000, startTime);
+      const peak = expressive ? 0.075 : 0.065;
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(peak, startTime + 0.06);
+      gain.gain.setValueAtTime(peak, startTime + dur * 0.75);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+    }
+
+    osc.frequency.setValueAtTime(freq, startTime);
+    const g2 = c.createGain();
+    g2.gain.value = 0.45;
+
+    osc.connect(filt);
+    osc2.connect(g2); g2.connect(filt);
+    filt.connect(gain);
+    gain.connect(comp);
+
+    osc.start(startTime);
+    osc2.start(startTime);
+    osc.stop(startTime + dur + 0.06);
+    osc2.stop(startTime + dur + 0.06);
+    activeNodes.push(osc, osc2);
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    visualTimers.forEach(t => clearTimeout(t));
+    visualTimers = [];
+    activeNodes.forEach(n => {
+      try { n.stop(); } catch (_) {}
+    });
+    activeNodes = [];
+    drawScore(-1);
+    document.getElementById('playBtn').textContent = '▶ Play Piece';
+  }
+
+  // ==================== MUSICAL DATA (16 beats = 4 bars) ====================
+  // Plain Melody (beat, dur, midi)
+  const plainMelody = [
+    // Bar 1
+    { b: 0, d: 2, m: 76 }, { b: 2, d: 1, m: 74 }, { b: 3, d: 1, m: 72 },
+    // Bar 2
+    { b: 4, d: 2, m: 77 }, { b: 6, d: 1, m: 76 }, { b: 7, d: 1, m: 74 },
+    // Bar 3
+    { b: 8, d: 2, m: 74 }, { b: 10, d: 1, m: 72 }, { b: 11, d: 1, m: 71 },
+    // Bar 4
+    { b: 12, d: 1, m: 72 }, { b: 13, d: 1, m: 71 }, { b: 14, d: 2, m: 69 }
+  ];
+
+  // Expressive Melody with Appoggiaturas, Suspensions & G# Leading Tone
+  const suspMelody = [
+    // Bar 1: F5 appoggiatura sighing to E5, then chromatic C#5 pickup into Dm!
+    { b: 0, d: 0.75, m: 77, tension: true }, { b: 0.75, d: 1.25, m: 76 },
+    { b: 2, d: 1, m: 74 }, { b: 3, d: 0.5, m: 72 }, { b: 3.5, d: 0.5, m: 73, tension: true },
+    // Bar 2: E5 suspension held over Dm resolving up/down -> F5, E5, D5
+    { b: 4, d: 0.75, m: 76, tension: true }, { b: 4.75, d: 1.25, m: 77 },
+    { b: 6, d: 1, m: 76 }, { b: 7, d: 1, m: 74 },
+    // Bar 3: E5 leaning note over G -> D5, C5, B4
+    { b: 8, d: 0.75, m: 76, tension: true }, { b: 8.75, d: 1.25, m: 74 },
+    { b: 10, d: 1, m: 72 }, { b: 11, d: 1, m: 71 },
+    // Bar 4: C5 tension -> B4 -> G#4 urgent leading tone -> A4 home!
+    { b: 12, d: 0.75, m: 72, tension: true }, { b: 12.75, d: 0.75, m: 71 },
+    { b: 13.5, d: 0.5, m: 68, tension: true }, { b: 14, d: 2.2, m: 69 }
+  ];
+
+  // Contrary-Motion Bass (climbs UP while melody descends DOWN)
+  const bassNormal = [
+    { b: 0, d: 1, m: 45 }, { b: 1, d: 1, m: 47 }, { b: 2, d: 1, m: 48 }, { b: 3, d: 1, m: 45 },
+    { b: 4, d: 1, m: 50 }, { b: 5, d: 1, m: 52 }, { b: 6, d: 1, m: 53 }, { b: 7, d: 1, m: 50 },
+    { b: 8, d: 1, m: 43 }, { b: 9, d: 1, m: 45 }, { b: 10, d: 1, m: 47 }, { b: 11, d: 1, m: 43 },
+    { b: 12, d: 2, m: 40 }, { b: 14, d: 2.2, m: 45 }
+  ];
+
+  const bassDeceptive = [
+    ...bassNormal.slice(0, -1),
+    { b: 14, d: 2.2, m: 41 } // F2 instead of A2!
+  ];
+
+  // Chords
+  const chordsNormal = [
+    { b: 0, d: 4, notes: [57, 60, 64], name: 'Am' },
+    { b: 4, d: 4, notes: [57, 62, 65], name: 'Dm' },
+    { b: 8, d: 4, notes: [55, 59, 62], name: 'G' },
+    { b: 12, d: 2, notes: [56, 59, 62, 64], name: 'E7' },
+    { b: 14, d: 2.2, notes: [57, 60, 64], name: 'Am (Home)' }
+  ];
+
+  const chordsDeceptive = [
+    ...chordsNormal.slice(0, -1),
+    { b: 14, d: 2.2, notes: [57, 60, 64], name: 'Fmaj7 (Surprise!)' }
+  ];
+
+  // ==================== STATE ====================
+  const state = {
+    chords: false,
+    bass: false,
+    susp: false,
+    expr: false,
+    decep: false
+  };
+
+  function syncUI() {
+    const map = [
+      ['togChords', 'chords'],
+      ['togBass', 'bass'],
+      ['togSusp', 'susp'],
+      ['togExpr', 'expr'],
+      ['togDecep', 'decep']
+    ];
+    map.forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      const on = state[key];
+      el.classList.toggle('on', on);
+      el.querySelector('.pill').textContent = on ? 'ON' : 'OFF';
+    });
+
+    // Update Preset chip
+    const mask = (state.chords ? 1 : 0) | (state.bass ? 2 : 0) | (state.susp ? 4 : 0) | (state.expr ? 8 : 0);
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.classList.toggle('active-chip', parseInt(btn.dataset.mask) === mask);
+    });
+
+    // Commentary
+    const parts = [];
+    if (state.chords) parts.push('Chords');
+    if (state.bass) parts.push('Contrary Bass');
+    if (state.susp) parts.push('Suspensions & Leading Tones');
+    if (state.expr) parts.push('Rubato & Vibrato');
+    if (state.decep) parts.push('Deceptive Cadence');
+
+    document.getElementById('modeLabel').textContent = parts.length ? `Active: ${parts.length} Layer(s)` : 'Mode: Plain Scale Only';
+
+    const comm = document.getElementById('barCommentary');
+    if (!parts.length) {
+      comm.innerHTML = 'Playing: <strong>Plain diatonic notes</strong> on a strict grid. Notice how simple and boxy it feels.';
+    } else if (state.decep && !state.chords && !state.bass) {
+      comm.innerHTML = 'Tip: Turn on <strong>Moving Chords</strong> or <strong>Contrary Bass</strong> to hear the Deceptive Cadence shift!';
+    } else {
+      comm.innerHTML = `Playing with: <strong>${parts.join(' + ')}</strong>.`;
+    }
+
+    document.getElementById('chordReadout').textContent = state.chords || state.bass
+      ? `Harmony: Am → Dm → G → E7 → ${state.decep ? 'Fmaj7 (Surprise!)' : 'Am (Home)'}`
+      : 'Bar 1–4: Single Line Only';
+
+    drawScore(-1);
+  }
+
+  // ==================== SVG SCORE RENDERER ====================
+  function drawScore(playBeat = -1) {
+    const svg = document.getElementById('scoreSvg');
+    const padL = 48, padT = 20, w = 845, h = 250;
+    const minMidi = 38, maxMidi = 80;
+    const mapX = (b) => padL + (b / 16.2) * w;
+    const mapY = (m) => padT + h - ((m - minMidi) / (maxMidi - minMidi)) * h;
+
+    let html = '';
+
+    // Bar lines & beat grid
+    for (let b = 0; b <= 16; b++) {
+      const x = mapX(b);
+      const isBar = b % 4 === 0;
+      html += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + h}" stroke="${isBar ? '#334155' : '#181f2c'}" stroke-width="${isBar ? 1.5 : 1}"/>`;
+      if (isBar && b < 16) {
+        html += `<text x="${x + 6}" y="${padT + 12}" fill="#64748b" font-size="10.5" font-family="monospace">Bar ${b / 4 + 1}</text>`;
+      }
+    }
+
+    // Divider between Treble & Bass
+    const midY = mapY(58);
+    html += `<line x1="${padL}" y1="${midY}" x2="${padL + w}" y2="${midY}" stroke="#222c3d" stroke-dasharray="4 4"/>`;
+    html += `<text x="8" y="${mapY(74)}" fill="#eab308" font-size="10" font-family="monospace">MELODY</text>`;
+    html += `<text x="8" y="${mapY(46)}" fill="#4ade80" font-size="10" font-family="monospace">BASS</text>`;
+
+    // 1. Chords layer
+    if (state.chords) {
+      const chords = state.decep ? chordsDeceptive : chordsNormal;
+      chords.forEach(ch => {
+        const x = mapX(ch.b);
+        const cw = mapX(ch.b + ch.d) - x - 4;
+        ch.notes.forEach(m => {
+          const y = mapY(m);
+          html += `<rect x="${x + 2}" y="${y - 4}" width="${cw}" height="8" rx="3" fill="#38bdf8" opacity="0.28"/>`;
+        });
+        html += `<text x="${x + 6}" y="${padT + h - 6}" fill="#38bdf8" font-size="10.5" font-family="monospace" font-weight="bold">${ch.name}</text>`;
+      });
+    }
+
+    // 2. Contrary Bass layer
+    if (state.bass) {
+      const bass = state.decep ? bassDeceptive : bassNormal;
+      const pts = bass.map(n => `${mapX(n.b) + 8},${mapY(n.m)}`).join(' ');
+      html += `<polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="2" opacity="0.6"/>`;
+      bass.forEach(n => {
+        const x = mapX(n.b);
+        const bw = mapX(n.b + n.d) - x - 4;
+        const y = mapY(n.m);
+        const active = playBeat >= n.b && playBeat < n.b + n.d;
+        html += `<rect x="${x + 2}" y="${y - 5}" width="${bw}" height="10" rx="4" fill="${active ? '#ffffff' : '#4ade80'}" opacity="${active ? 1 : 0.85}"/>`;
+      });
+    }
+
+    // 3. Melody layer (Plain or Suspensions)
+    const mel = state.susp ? suspMelody : plainMelody;
+    const mPts = mel.map(n => `${mapX(n.b) + 8},${mapY(n.m)}`).join(' ');
+    html += `<polyline points="${mPts}" fill="none" stroke="#eab308" stroke-width="2" opacity="0.5"/>`;
+
+    mel.forEach(n => {
+      const x = mapX(n.b);
+      const mw = mapX(n.b + n.d) - x - 3;
+      const y = mapY(n.m);
+      const active = playBeat >= n.b && playBeat < n.b + n.d;
+      const color = n.tension ? '#fb7185' : '#eab308';
+      html += `<rect x="${x + 1.5}" y="${y - 6}" width="${mw}" height="12" rx="5" fill="${active ? '#ffffff' : color}" stroke="#0d1017" stroke-width="1"/>`;
+    });
+
+    // Playhead
+    if (playBeat >= 0) {
+      const px = mapX(playBeat);
+      html += `<line x1="${px}" y1="${padT}" x2="${px}" y2="${padT + h}" stroke="#ffffff" stroke-width="2" opacity="0.8"/>`;
+    }
+
+    svg.innerHTML = html;
+  }
+
+  // ==================== PLAYBACK SCHEDULER (WITH RUBATO) ====================
+  // Converts musical beat (0..16.2) into seconds, adding gentle rubato if expr=true
+  function beatToSec(b, expr) {
+    const baseBeat = 0.52; // ~115 BPM
+    if (!expr) return b * baseBeat;
+    // Gentle expressive breathing: slight linger at start of bars + ritardando on Bar 4!
+    let t = b * baseBeat;
+    if (b > 12) {
+      const extra = Math.pow((b - 12) / 4, 1.5) * 0.48;
+      t += extra;
+    }
+    return t;
+  }
+
+  function playPiece() {
+    stopPlayback();
+    const c = ensureAudio();
+    isPlaying = true;
+    document.getElementById('playBtn').textContent = 'Playing...';
+
+    const t0 = c.currentTime + 0.06;
+    const expr = state.expr;
+
+    // 1. Melody
+    const mel = state.susp ? suspMelody : plainMelody;
+    mel.forEach(n => {
+      const s = t0 + beatToSec(n.b, expr);
+      const e = t0 + beatToSec(n.b + n.d, expr);
+      playVoice(n.m, s, Math.max(0.15, e - s - 0.02), 'melody', expr);
+    });
+
+    // 2. Chords
+    if (state.chords) {
+      const chords = state.decep ? chordsDeceptive : chordsNormal;
+      chords.forEach(ch => {
+        const s = t0 + beatToSec(ch.b, expr);
+        const e = t0 + beatToSec(ch.b + ch.d, expr);
+        ch.notes.forEach(m => playVoice(m, s, e - s - 0.04, 'chord', expr));
+      });
+    }
+
+    // 3. Contrary Bass
+    if (state.bass) {
+      const bass = state.decep ? bassDeceptive : bassNormal;
+      bass.forEach(n => {
+        const s = t0 + beatToSec(n.b, expr);
+        const e = t0 + beatToSec(n.b + n.d, expr);
+        playVoice(n.m, s, e - s - 0.03, 'bass', expr);
+      });
+    }
+
+    // Visual Playhead updates
+    const totalSteps = 64;
+    for (let i = 0; i <= totalSteps; i++) {
+      const b = (i / totalSteps) * 16.0;
+      const delayMs = beatToSec(b, expr) * 1000;
+      visualTimers.push(setTimeout(() => {
+        if (isPlaying) drawScore(b);
+      }, delayMs));
+    }
+
+    const endMs = beatToSec(16.4, expr) * 1000;
+    visualTimers.push(setTimeout(() => {
+      if (isPlaying) stopPlayback();
+    }, endMs));
+  }
+
+  // ==================== EVENTS ====================
+  document.getElementById('playBtn').addEventListener('click', playPiece);
+  document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+
+  [
+    ['togChords', 'chords'],
+    ['togBass', 'bass'],
+    ['togSusp', 'susp'],
+    ['togExpr', 'expr'],
+    ['togDecep', 'decep']
+  ].forEach(([id, key]) => {
+    document.getElementById(id).addEventListener('click', () => {
+      state[key] = !state[key];
+      syncUI();
+      if (isPlaying) playPiece();
+    });
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mask = parseInt(btn.dataset.mask);
+      state.chords = !!(mask & 1);
+      state.bass = !!(mask & 2);
+      state.susp = !!(mask & 4);
+      state.expr = !!(mask & 8);
+      syncUI();
+      playPiece();
+    });
+  });
+
+  syncUI();
+})();
+</script>
+</body>
+</html>
