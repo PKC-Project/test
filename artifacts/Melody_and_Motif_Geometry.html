@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How Composition Works — Melody & Motif Geometry Lab</title>
+<style>
+  :root {
+    --bg: #0d1017;
+    --panel: #151a24;
+    --panel-2: #1c2331;
+    --border: #2a3447;
+    --text: #f3efe6;
+    --muted: #96a0b5;
+    --gold: #eab308;
+    --cyan: #38bdf8;
+    --rose: #fb7185;
+    --green: #4ade80;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.45;
+  }
+
+  header {
+    background: rgba(13,16,23,0.95);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+  }
+  .head-inner {
+    max-width: 1060px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1 { margin: 0; font-size: 18px; }
+  .sub { font-size: 12px; color: var(--muted); }
+
+  main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .card-head h2 { margin: 0 0 3px 0; font-size: 19px; }
+  .card-head p { margin: 0; font-size: 13px; color: var(--muted); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+  }
+  @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .btn:hover { border-color: #526384; background: #232c3d; }
+  .btn.primary { background: var(--gold); color: #0d1017; border-color: var(--gold); }
+  .btn.primary:hover { background: #f6c31c; }
+  .btn.cyan {
+    background: rgba(56,189,248,0.15);
+    color: var(--cyan);
+    border-color: rgba(56,189,248,0.45);
+  }
+  .btn.active-chip {
+    background: rgba(234,179,8,0.18);
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .slider-group { margin-bottom: 10px; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 3px;
+  }
+  .slider-label span:last-child { font-family: var(--mono); color: var(--gold); font-weight: 700; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); }
+
+  .log-box {
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 112px;
+    max-height: 145px;
+    overflow-y: auto;
+    line-height: 1.6;
+  }
+  .log-box .g { color: var(--gold); }
+  .log-box .c { color: var(--cyan); }
+  .log-box .r { color: var(--green); }
+
+  .piano-cell { cursor: pointer; }
+  .piano-cell:hover { opacity: 0.85; }
+
+  .phrase-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  @media (max-width: 640px) { .phrase-bar { grid-template-columns: repeat(2, 1fr); } }
+  .phrase-stage {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    transition: all 0.15s ease;
+  }
+  .phrase-stage.playing {
+    border-color: var(--cyan);
+    background: rgba(56,189,248,0.14);
+  }
+  .phrase-stage strong { display: block; color: var(--gold); font-size: 11px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div>
+      <h1>How Composition Works: Melody &amp; Motif Geometry</h1>
+      <div class="sub">Scale: A Natural Minor • Turning static ratios into living phrases</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="testRootBtn">Hear Tonic Root (A3)</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- PART 1: NOTE-TO-NOTE -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>1. Note-to-Note: Cleonides’ <em>Melopoiia</em> &amp; Melodic Gravity</h2>
+        <p>Step one note at a time. Adjust the rules to see why melodies walk smoothly, leap, and pull home to the Root.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="resetMelBtn">Clear</button>
+        <button class="btn primary" id="stepNoteBtn">+ Add 1 Next Note</button>
+        <button class="btn cyan" id="autoMelBtn">▶ Auto-Compose 8-Note Phrase</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <svg id="melodySvg" viewBox="0 0 560 220" width="100%" style="display:block; background:#0b0e14; border:1px solid var(--border); border-radius:10px;"></svg>
+      </div>
+
+      <div>
+        <div class="slider-group">
+          <div class="slider-label"><span>Stepwise Flow (<em>Agōgē</em>)</span><span id="lblStep">70%</span></div>
+          <input type="range" id="wStep" min="10" max="95" value="70" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>Leaps &amp; Recovery (<em>Plokē</em>)</span><span id="lblLeap">30%</span></div>
+          <input type="range" id="wLeap" min="0" max="80" value="30" />
+        </div>
+        <div class="slider-group">
+          <div class="slider-label"><span>Root Gravity at End (<em>Petteia</em>)</span><span id="lblGrav">85%</span></div>
+          <input type="range" id="wGrav" min="0" max="100" value="85" />
+        </div>
+
+        <div class="log-box" id="melodyLog">
+          Click <strong>+ Add 1 Next Note</strong> to watch the composer pick each next pitch step-by-step...
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 2: MOTIF-TO-MOTIF -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>2. Motif-to-Motif: Geometric Transformations</h2>
+        <p>Click the left grid to draw your 4-note Motif. Then flip, slide, or reverse its shape to generate Motif B—or play the full 4-bar story.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="playMotifABtn">▶ Play Original (A)</button>
+        <button class="btn cyan" id="playMotifBBtn">▶ Play Transformed (A')</button>
+        <button class="btn primary" id="playFullSentenceBtn">▶ Play Full Musical Sentence</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Editable Motif A -->
+      <div>
+        <div style="font-size:12px; color:var(--gold); font-family:var(--mono); margin-bottom:6px;">
+          MOTIF A (Click grid cells to edit shape)
+        </div>
+        <svg id="motifASvg" viewBox="0 0 380 220" width="100%" style="display:block; background:#0b0e14; border:1px solid var(--border); border-radius:10px;"></svg>
+      </div>
+
+      <!-- Transformed Motif A' -->
+      <div>
+        <div style="font-size:12px; color:var(--cyan); font-family:var(--mono); margin-bottom:6px;" id="transformTitle">
+          MOTIF A': SEQUENCE UP (+2 Steps)
+        </div>
+        <svg id="motifBSvg" viewBox="0 0 380 220" width="100%" style="display:block; background:#0b0e14; border:1px solid var(--border); border-radius:10px;"></svg>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:14px;">
+      <span style="font-size:12px; color:var(--muted);">Geometric Move:</span>
+      <button class="btn transform-btn active-chip" data-t="seqUp">Translation: Slide Up (+2)</button>
+      <button class="btn transform-btn" data-t="seqDown">Translation: Slide Down (-1)</button>
+      <button class="btn transform-btn" data-t="invert">Reflection: Invert (Flip Y)</button>
+      <button class="btn transform-btn" data-t="retro">Reflection: Retrograde (Flip X)</button>
+      <button class="btn transform-btn" data-t="dim">Scaling: 2× Speed (Diminution)</button>
+    </div>
+
+    <div class="phrase-bar">
+      <div class="phrase-stage" id="stage-0"><strong>Bar 1: Statement</strong>Original Motif A</div>
+      <div class="phrase-stage" id="stage-1"><strong>Bar 2: Response</strong>Transformed A' (Question)</div>
+      <div class="phrase-stage" id="stage-2"><strong>Bar 3: Fragment</strong>First 2 notes ×2 speed (Tension)</div>
+      <div class="phrase-stage" id="stage-3"><strong>Bar 4: Cadence</strong>Stepwise resolve to Root (Home)</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  // Scale: A Natural Minor (degrees 0..11)
+  const SCALE = [57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76];
+  const NAMES = ['A3','B3','C4','D4','E4','F4','G4','A4','B4','C5','D5','E5'];
+
+  let ctx = null;
+  function ensureAudio() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  function playNote(deg, dur = 0.45, when = 0, amp = 0.28) {
+    const c = ensureAudio();
+    const t = when || c.currentTime;
+    const clamped = Math.max(0, Math.min(SCALE.length - 1, deg));
+    const freq = midiToFreq(SCALE[clamped]);
+
+    const osc = c.createOscillator();
+    const osc2 = c.createOscillator();
+    const filt = c.createBiquadFilter();
+    const gain = c.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc2.type = 'sawtooth';
+    osc2.frequency.setValueAtTime(freq, t);
+
+    const g2 = c.createGain();
+    g2.gain.value = 0.18;
+
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(freq * 5, t);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 240), t + dur * 0.7);
+
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(amp, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    osc.connect(filt);
+    osc2.connect(g2); g2.connect(filt);
+    filt.connect(gain); gain.connect(c.destination);
+
+    osc.start(t); osc2.start(t);
+    osc.stop(t + dur + 0.05); osc2.stop(t + dur + 0.05);
+  }
+
+  document.getElementById('testRootBtn').addEventListener('click', () => playNote(0, 0.9));
+
+  // ==================== PART 1: NOTE-TO-NOTE ====================
+  let melodyNotes = [{ deg: 0, reason: 'Start on Root (A3) — Home base' }];
+  let lastDelta = 0;
+
+  function renderMelodyGraph(activeIdx = -1) {
+    const svg = document.getElementById('melodySvg');
+    const padX = 46, padY = 20, w = 480, h = 180;
+    let html = '';
+
+    // Horizontal pitch lines (0..9)
+    for (let d = 0; d <= 9; d++) {
+      const y = padY + h - (d / 9) * h;
+      const isRoot = (d === 0 || d === 7);
+      html += `<line x1="${padX}" y1="${y}" x2="${padX + w}" y2="${y}" stroke="${isRoot ? '#334155' : '#1b2230'}" stroke-dasharray="${isRoot ? '' : '3 3'}"/>`;
+      html += `<text x="10" y="${y + 4}" fill="${isRoot ? '#eab308' : '#64748b'}" font-size="10" font-family="monospace">${NAMES[d]}</text>`;
+    }
+
+    const pts = melodyNotes.map((n, i) => {
+      const x = padX + (i / 7) * w;
+      const y = padY + h - (n.deg / 9) * h;
+      return { x, y, deg: n.deg };
+    });
+
+    if (pts.length > 1) {
+      const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
+      html += `<path d="${path}" fill="none" stroke="#eab308" stroke-width="2.5"/>`;
+    }
+
+    pts.forEach((p, i) => {
+      const isNow = i === activeIdx;
+      const fill = isNow ? '#38bdf8' : (p.deg === 0 || p.deg === 7 ? '#4ade80' : '#eab308');
+      html += `<circle cx="${p.x}" cy="${p.y}" r="${isNow ? 9 : 6}" fill="${fill}" stroke="#0d1017" stroke-width="2"/>`;
+    });
+
+    svg.innerHTML = html;
+  }
+
+  function updateLog() {
+    const box = document.getElementById('melodyLog');
+    box.innerHTML = melodyNotes.map((n, i) =>
+      `<div><span class="c">#${i + 1}</span> <span class="g">${NAMES[n.deg]}</span> — ${n.reason}</div>`
+    ).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function stepNextNote() {
+    if (melodyNotes.length >= 8) {
+      melodyNotes = [{ deg: 0, reason: 'Start on Root (A3) — Home base' }];
+      lastDelta = 0;
+    }
+
+    const idx = melodyNotes.length;
+    const prev = melodyNotes[idx - 1].deg;
+    const wStep = parseInt(document.getElementById('wStep').value);
+    const wLeap = parseInt(document.getElementById('wLeap').value);
+    const wGrav = parseInt(document.getElementById('wGrav').value);
+
+    let next = prev;
+    let reason = '';
+
+    // End of phrase cadence gravity!
+    if (idx === 7 && Math.random() * 100 < wGrav) {
+      const target = prev >= 5 ? 7 : 0;
+      next = target;
+      reason = `<span class="r">Cadence! Root gravity pulled to ${NAMES[target]}</span>`;
+    } else if (Math.abs(lastDelta) >= 2 && Math.random() < 0.85) {
+      // Balance recovery after a leap
+      const dir = lastDelta > 0 ? -1 : 1;
+      next = Math.max(0, Math.min(9, prev + dir));
+      reason = `Recovery step (${dir > 0 ? '+1' : '-1'}) balancing previous leap`;
+    } else {
+      const roll = Math.random() * (wStep + wLeap);
+      if (roll < wStep) {
+        const dir = prev <= 1 ? 1 : (prev >= 8 ? -1 : (Math.random() < 0.55 ? 1 : -1));
+        next = Math.max(0, Math.min(9, prev + dir));
+        reason = `Agōgē: smooth step (${dir > 0 ? '+1' : '-1'})`;
+      } else {
+        const jump = (Math.random() < 0.5 ? 1 : -1) * (Math.random() < 0.65 ? 2 : 3);
+        next = Math.max(0, Math.min(9, prev + jump));
+        if (next === prev) next = Math.min(9, prev + 2);
+        reason = `Plokē: expressive leap (${next - prev > 0 ? '+' : ''}${next - prev})`;
+      }
+    }
+
+    lastDelta = next - prev;
+    melodyNotes.push({ deg: next, reason });
+    playNote(next, idx === 7 ? 0.85 : 0.45);
+    renderMelodyGraph(idx);
+    updateLog();
+  }
+
+  ['wStep', 'wLeap', 'wGrav'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      document.getElementById('lblStep').textContent = document.getElementById('wStep').value + '%';
+      document.getElementById('lblLeap').textContent = document.getElementById('wLeap').value + '%';
+      document.getElementById('lblGrav').textContent = document.getElementById('wGrav').value + '%';
+    });
+  });
+
+  document.getElementById('stepNoteBtn').addEventListener('click', stepNextNote);
+  document.getElementById('resetMelBtn').addEventListener('click', () => {
+    melodyNotes = [{ deg: 0, reason: 'Start on Root (A3) — Home base' }];
+    lastDelta = 0;
+    renderMelodyGraph(0);
+    updateLog();
+  });
+
+  document.getElementById('autoMelBtn').addEventListener('click', () => {
+    melodyNotes = [{ deg: 0, reason: 'Start on Root (A3) — Home base' }];
+    lastDelta = 0;
+    // Build silently then play across time
+    const origPlay = playNote;
+    for (let i = 1; i < 8; i++) {
+      // temporarily compute without immediate audio
+      const idx = i;
+      const prev = melodyNotes[idx - 1].deg;
+      const wStep = parseInt(document.getElementById('wStep').value);
+      const wLeap = parseInt(document.getElementById('wLeap').value);
+      const wGrav = parseInt(document.getElementById('wGrav').value);
+      let next = prev, reason = '';
+      if (idx === 7 && Math.random() * 100 < wGrav) {
+        next = prev >= 5 ? 7 : 0;
+        reason = `<span class="r">Cadence! Root gravity pulled to ${NAMES[next]}</span>`;
+      } else if (Math.abs(lastDelta) >= 2 && Math.random() < 0.85) {
+        const dir = lastDelta > 0 ? -1 : 1;
+        next = Math.max(0, Math.min(9, prev + dir));
+        reason = `Recovery step (${dir > 0 ? '+1' : '-1'}) balancing leap`;
+      } else if (Math.random() * (wStep + wLeap) < wStep) {
+        const dir = prev <= 1 ? 1 : (prev >= 8 ? -1 : (Math.random() < 0.55 ? 1 : -1));
+        next = Math.max(0, Math.min(9, prev + dir));
+        reason = `Agōgē: smooth step (${dir > 0 ? '+1' : '-1'})`;
+      } else {
+        const jump = (Math.random() < 0.5 ? 1 : -1) * (Math.random() < 0.65 ? 2 : 3);
+        next = Math.max(0, Math.min(9, prev + jump));
+        if (next === prev) next = Math.min(9, prev + 2);
+        reason = `Plokē: expressive leap (${next - prev > 0 ? '+' : ''}${next - prev})`;
+      }
+      lastDelta = next - prev;
+      melodyNotes.push({ deg: next, reason });
+    }
+    updateLog();
+    const c = ensureAudio();
+    const now = c.currentTime;
+    melodyNotes.forEach((n, i) => {
+      playNote(n.deg, i === 7 ? 0.9 : 0.4, now + i * 0.3);
+      setTimeout(() => renderMelodyGraph(i), i * 300);
+    });
+  });
+
+  renderMelodyGraph(0);
+  updateLog();
+
+  // ==================== PART 2: MOTIF GEOMETRY ====================
+  // 4-step motif in scale degrees (0..7 editable, transforms can reach 0..11)
+  let motifA = [0, 2, 4, 3];
+  let currentTransform = 'seqUp';
+
+  const transformLabels = {
+    seqUp: 'MOTIF A\': SEQUENCE UP (+2 Steps — Translation)',
+    seqDown: 'MOTIF A\': SEQUENCE DOWN (-1 Step — Translation)',
+    invert: 'MOTIF A\': INVERSION (Mirror Pitch — Flip Y)',
+    retro: 'MOTIF A\': RETROGRADE (Backward — Flip X)',
+    dim: 'MOTIF A\': DIMINUTION (2× Speed — Scale Time)'
+  };
+
+  function getTransformedMotif() {
+    if (currentTransform === 'seqUp') return motifA.map(d => Math.min(11, d + 2));
+    if (currentTransform === 'seqDown') return motifA.map(d => Math.max(0, d - 1));
+    if (currentTransform === 'invert') {
+      const pivot = motifA[0];
+      return motifA.map(d => Math.max(0, Math.min(11, 2 * pivot - d)));
+    }
+    if (currentTransform === 'retro') return [...motifA].reverse();
+    if (currentTransform === 'dim') return [...motifA];
+    return [...motifA];
+  }
+
+  function drawMotifGrid(svgId, notes, color, editable, activeStep = -1, halfSpeed = false) {
+    const svg = document.getElementById(svgId);
+    const maxDeg = editable ? 7 : 11;
+    const rows = maxDeg + 1;
+    const padL = 36, padT = 12, w = 330, h = 194;
+    const cellW = w / notes.length;
+    const cellH = h / rows;
+
+    let html = '';
+    for (let r = 0; r < rows; r++) {
+      const deg = maxDeg - r;
+      const y = padT + r * cellH;
+      const isRoot = deg === 0 || deg === 7;
+      html += `<text x="6" y="${y + cellH * 0.68}" fill="${isRoot ? '#eab308' : '#64748b'}" font-size="9.5" font-family="monospace">${NAMES[deg]}</text>`;
+
+      for (let col = 0; col < notes.length; col++) {
+        const x = padL + col * cellW;
+        const isActive = notes[col] === deg;
+        const isPlaying = isActive && col === activeStep;
+        const fill = isPlaying ? '#ffffff' : (isActive ? color : (isRoot ? '#18202e' : '#111621'));
+        html += `<rect class="${editable ? 'piano-cell' : ''}" data-col="${col}" data-deg="${deg}"
+          x="${x + 2}" y="${y + 1.5}" width="${(halfSpeed ? cellW * 0.48 : cellW - 4)}" height="${cellH - 3}"
+          rx="4" fill="${fill}" stroke="#1f2736" stroke-width="1"/>`;
+      }
+    }
+
+    // Connect shape contour
+    const pts = notes.map((deg, col) => {
+      const r = maxDeg - deg;
+      const x = padL + col * cellW + cellW / 2;
+      const y = padT + r * cellH + cellH / 2;
+      return `${x},${y}`;
+    });
+    html += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" opacity="0.65" pointer-events="none"/>`;
+
+    svg.innerHTML = html;
+
+    if (editable) {
+      svg.querySelectorAll('.piano-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const col = parseInt(cell.dataset.col);
+          const deg = parseInt(cell.dataset.deg);
+          motifA[col] = deg;
+          playNote(deg, 0.4);
+          renderMotifs();
+        });
+      });
+    }
+  }
+
+  function renderMotifs(activeA = -1, activeB = -1) {
+    drawMotifGrid('motifASvg', motifA, '#eab308', true, activeA, false);
+    const motifB = getTransformedMotif();
+    document.getElementById('transformTitle').textContent = transformLabels[currentTransform];
+    drawMotifGrid('motifBSvg', motifB, '#38bdf8', false, activeB, currentTransform === 'dim');
+  }
+
+  document.querySelectorAll('.transform-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.transform-btn').forEach(b => b.classList.remove('active-chip'));
+      btn.classList.add('active-chip');
+      currentTransform = btn.dataset.t;
+      renderMotifs();
+    });
+  });
+
+  function playMotifSeq(notes, isB = false, stepTime = 0.32) {
+    const c = ensureAudio();
+    const now = c.currentTime;
+    notes.forEach((deg, i) => {
+      playNote(deg, stepTime * 1.15, now + i * stepTime);
+      setTimeout(() => renderMotifs(isB ? -1 : i, isB ? i : -1), i * stepTime * 1000);
+    });
+    setTimeout(() => renderMotifs(-1, -1), notes.length * stepTime * 1000 + 80);
+  }
+
+  document.getElementById('playMotifABtn').addEventListener('click', () => {
+    playMotifSeq(motifA, false, 0.32);
+  });
+
+  document.getElementById('playMotifBBtn').addEventListener('click', () => {
+    const tNotes = getTransformedMotif();
+    playMotifSeq(tNotes, true, currentTransform === 'dim' ? 0.16 : 0.32);
+  });
+
+  // Full 4-bar Sentence: Statement -> Transform -> Fragmentation (x2 speed) -> Cadence
+  document.getElementById('playFullSentenceBtn').addEventListener('click', () => {
+    const c = ensureAudio();
+    const now = c.currentTime;
+    const step = 0.30;
+    const mB = getTransformedMotif();
+
+    // Bar 1: Statement (4 beats)
+    motifA.forEach((d, i) => playNote(d, step * 1.1, now + i * step));
+
+    // Bar 2: Response / Transformed A' (4 beats)
+    const bStep = currentTransform === 'dim' ? step * 0.5 : step;
+    mB.forEach((d, i) => playNote(d, bStep * 1.1, now + 4 * step + i * bStep));
+    const bar3Start = now + 4 * step + (currentTransform === 'dim' ? 2 * step : 4 * step);
+
+    // Bar 3: Fragmentation (first 2 notes of A, then shifted +2, at double speed)
+    const frag1 = motifA.slice(0, 2);
+    const frag2 = frag1.map(d => Math.min(11, d + 2));
+    const frag3 = frag1.map(d => Math.min(11, d + 4));
+    [...frag1, ...frag2, ...frag3].forEach((d, i) => {
+      playNote(d, step * 0.55, bar3Start + i * (step * 0.5));
+    });
+
+    // Bar 4: Cadence (step down cleanly to Root 0 or 7!)
+    const bar4Start = bar3Start + 6 * (step * 0.5);
+    const lastDeg = frag3[frag3.length - 1];
+    const targetRoot = lastDeg >= 5 ? 7 : 0;
+    const midStep = Math.round((lastDeg + targetRoot) / 2);
+    playNote(midStep, step * 1.1, bar4Start);
+    playNote(targetRoot + (targetRoot === 0 ? 1 : -1), step * 1.1, bar4Start + step);
+    playNote(targetRoot, 1.4, bar4Start + 2 * step, 0.34);
+    // Warm tonic chord underneath final resolution
+    playNote(0, 1.4, bar4Start + 2 * step, 0.14);
+    playNote(4, 1.4, bar4Start + 2 * step, 0.12);
+
+    // Highlight story stages
+    const stages = [
+      { id: 'stage-0', t: 0 },
+      { id: 'stage-1', t: 4 * step * 1000 },
+      { id: 'stage-2', t: (bar3Start - now) * 1000 },
+      { id: 'stage-3', t: (bar4Start - now) * 1000 }
+    ];
+    stages.forEach((s, idx) => {
+      setTimeout(() => {
+        document.querySelectorAll('.phrase-stage').forEach(el => el.classList.remove('playing'));
+        document.getElementById(s.id).classList.add('playing');
+      }, s.t);
+    });
+    setTimeout(() => {
+      document.querySelectorAll('.phrase-stage').forEach(el => el.classList.remove('playing'));
+    }, (bar4Start - now + 3 * step) * 1000 + 400);
+  });
+
+  renderMotifs();
+})();
+</script>
+</body>
+</html>
