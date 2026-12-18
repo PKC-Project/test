@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Teacher or the Black-Box Boss — Project Prometheus Press &amp; Research Essay</title>
+  <meta name="description" content="What December 2026’s landmark AI reports from a16z Frontier, OpenAI, Anthropic, and Google reveal about the future of human agency, AI literacy, and sovereign technology." />
+  <meta name="author" content="Jie Fang" />
+
+  <!-- Scholarly Serif + Clean Humanist Sans + Subtle Citation Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --paper-bg: #faf9f6;          /* Warm archival editorial background */
+      --surface: #ffffff;           /* Crisp white card/panel */
+      --surface-tint: #f3f1ec;      /* Soft warm stone tint */
+      --ink: #1a1c20;               /* Deep readable charcoal ink */
+      --ink-body: #2c313a;          /* Comfortable serif reading ink */
+      --ink-muted: #5a6270;         /* Secondary captions/metadata */
+      --rule: #ddd8ce;              /* Classic hairline divider */
+      --rule-strong: #bdb6a8;
+      --navy: #1b365d;              /* Academic authority primary */
+      --navy-soft: #eef2f7;
+      --teal: #1b6b63;              /* Sovereignty / Human-Centered accent */
+      --teal-soft: #edf6f5;
+      --burgundy: #8b2635;          /* Cautionary warning accent */
+      --burgundy-soft: #f9eff0;
+      --ochre: #8a5a19;             /* Editorial highlight accent */
+      --ochre-soft: #faf4ea;
+      --font-size-body: 1.09rem;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Reading Progress Hairline */
+    .reading-progress {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 300;
+      background: rgba(27, 54, 93, 0.08);
+    }
+    .reading-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--navy), var(--teal));
+      transition: width 0.08s linear;
+    }
+
+    /* Formal Masthead Bar */
+    .masthead {
+      position: sticky; top: 0; z-index: 200;
+      background: rgba(250, 249, 246, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .masthead-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .publication-mark {
+      text-decoration: none; color: var(--navy);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .mark-emblem {
+      width: 26px; height: 26px; border: 1.5px solid var(--navy); border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 0.9rem;
+      color: var(--navy); background: var(--surface);
+    }
+    .mark-text {
+      font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 700;
+      letter-spacing: 0.09em; text-transform: uppercase;
+    }
+    .mark-sub {
+      font-weight: 400; color: var(--ink-muted); margin-left: 6px;
+      border-left: 1px solid var(--rule-strong); padding-left: 8px;
+    }
+
+    .masthead-tools {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      font-family: 'Inter', sans-serif; font-size: 0.75rem; font-weight: 500;
+      color: var(--ink-body); background: var(--surface);
+      border: 1px solid var(--rule); border-radius: 4px;
+      padding: 5px 10px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.18s ease;
+    }
+    .tool-btn:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+    .tool-btn.primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+    .tool-btn.primary:hover { background: #142847; color: #ffffff; }
+
+    .font-sizer {
+      display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden;
+      background: var(--surface);
+    }
+    .font-sizer button {
+      border: none; background: transparent; color: var(--ink-body);
+      padding: 5px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .font-sizer button:first-child { border-right: 1px solid var(--rule); }
+    .font-sizer button:hover { background: var(--surface-tint); color: var(--navy); }
+
+    /* Article Hero Header */
+    .article-hero {
+      max-width: 820px; margin: 0 auto;
+      padding: 56px 24px 32px;
+      text-align: center;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .press-kicker {
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--burgundy);
+      margin-bottom: 18px;
+    }
+    .kicker-sep { color: var(--rule-strong); }
+    .kicker-date { color: var(--ink-muted); font-weight: 500; }
+
+    h1 {
+      font-family: 'Source Serif 4', Georgia, Cambria, serif;
+      font-size: clamp(2.15rem, 4.6vw, 3.25rem);
+      font-weight: 700; line-height: 1.14; letter-spacing: -0.02em;
+      color: var(--ink); margin-bottom: 16px;
+    }
+
+    .subtitle {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: clamp(1.15rem, 2vw, 1.38rem);
+      font-style: italic; font-weight: 400; line-height: 1.48;
+      color: var(--ink-muted); max-width: 680px; margin: 0 auto 28px;
+    }
+
+    /* Formal Authorship Card */
+    .author-masthead {
+      display: inline-flex; align-items: center; gap: 14px; text-align: left;
+      background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+      padding: 12px 18px; max-width: 100%;
+    }
+    .author-monogram {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      background: var(--navy); color: #ffffff;
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 1.1rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      letter-spacing: 0.03em;
+    }
+    .author-details { font-size: 0.84rem; line-height: 1.4; }
+    .author-name { font-weight: 700; color: var(--ink); font-size: 0.94rem; }
+    .author-affil { color: var(--ink-muted); }
+    .author-meta {
+      margin-top: 2px; font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.69rem; color: var(--teal);
+    }
+
+    /* Editorial Key Figures Strip */
+    .metrics-strip {
+      max-width: 980px; margin: 32px auto 0; padding: 0 24px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    }
+    .metric-cell {
+      background: var(--surface); border: 1px solid var(--rule);
+      border-top: 2.5px solid var(--navy); padding: 16px 16px 14px; border-radius: 2px;
+    }
+    .metric-cell.warn { border-top-color: var(--burgundy); }
+    .metric-cell.sov { border-top-color: var(--teal); }
+    .metric-num {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.75rem; font-weight: 700; color: var(--ink); line-height: 1.15;
+    }
+    .metric-label { font-size: 0.78rem; color: var(--ink-muted); margin-top: 4px; line-height: 1.38; }
+    .metric-src {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem;
+      color: var(--navy); margin-top: 8px;
+    }
+    .metric-cell.warn .metric-src { color: var(--burgundy); }
+    .metric-cell.sov .metric-src { color: var(--teal); }
+
+    /* Main Editorial Layout (Sticky Rail + Reading Column) */
+    .editorial-layout {
+      max-width: 1140px; margin: 0 auto; padding: 48px 24px 80px;
+      display: grid; grid-template-columns: 220px minmax(0, 720px);
+      justify-content: center; gap: 52px; align-items: start;
+    }
+
+    /* Quiet Academic TOC Rail */
+    .toc-rail {
+      position: sticky; top: 82px;
+      font-size: 0.8rem; color: var(--ink-muted);
+      border-right: 1px solid var(--rule); padding-right: 18px;
+    }
+    .toc-heading {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink);
+      margin-bottom: 12px;
+    }
+    .toc-nav { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .toc-nav a {
+      text-decoration: none; color: var(--ink-muted); line-height: 1.35;
+      display: block; padding-left: 8px; border-left: 2px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .toc-nav a:hover, .toc-nav a.active {
+      color: var(--navy); border-left-color: var(--navy); font-weight: 500;
+    }
+    .rail-cite-box {
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule);
+    }
+    .rail-cite-box p { font-size: 0.74rem; line-height: 1.45; margin-bottom: 10px; color: var(--ink-muted); }
+
+    /* Essay Typography (Source Serif 4) */
+    .essay-body {
+      font-family: 'Source Serif 4', Georgia, Cambria, serif;
+      font-size: var(--font-size-body);
+      line-height: 1.78;
+      color: var(--ink-body);
+    }
+
+    .essay-body section { margin-bottom: 44px; scroll-margin-top: 86px; }
+
+    .essay-body h2 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.62rem; font-weight: 700; line-height: 1.25;
+      color: var(--ink); margin-bottom: 14px;
+      padding-top: 14px; border-top: 1px solid var(--rule);
+    }
+    .essay-body section:first-of-type h2 { border-top: none; padding-top: 0; }
+
+    .sec-num {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy);
+      display: block; margin-bottom: 4px;
+    }
+
+    .essay-body p { margin-bottom: 1.25em; }
+    .essay-body p.drop-cap::first-letter {
+      float: left; font-size: 3.35rem; line-height: 0.86;
+      padding: 4px 10px 0 0; font-weight: 700; color: var(--navy);
+    }
+
+    .essay-body strong { color: var(--ink); font-weight: 600; }
+    .essay-body em { font-style: italic; }
+
+    .essay-list {
+      margin: 18px 0 22px 22px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .essay-list li { padding-left: 4px; }
+
+    /* Interactive Inline Citations */
+    .cite-ref {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72em; font-weight: 600;
+      color: var(--navy); text-decoration: none;
+      vertical-align: super; line-height: 0; padding: 0 2px;
+      border-bottom: 1px dotted transparent;
+      transition: all 0.15s ease;
+    }
+    .cite-ref:hover { color: var(--burgundy); border-bottom-color: var(--burgundy); }
+
+    /* Floating Citation Tooltip */
+    .cite-tooltip {
+      position: fixed; z-index: 500; max-width: 340px;
+      background: var(--surface); color: var(--ink-body);
+      border: 1px solid var(--navy); border-radius: 6px;
+      padding: 10px 14px; font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(26, 28, 32, 0.14);
+      pointer-events: none; opacity: 0; transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .cite-tooltip.visible { opacity: 1; transform: translateY(0); }
+    .cite-tooltip strong { color: var(--navy); font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; display: block; margin-bottom: 3px; }
+
+    /* Editorial Pull Quote */
+    .pull-quote {
+      margin: 30px 0; padding: 18px 26px;
+      border-left: 3px solid var(--navy);
+      background: var(--surface);
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.24rem; font-style: italic; line-height: 1.5;
+      color: var(--ink);
+    }
+    .pull-quote footer {
+      margin-top: 8px; font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; font-style: normal; font-weight: 500; color: var(--ink-muted);
+    }
+
+    /* Publication Comparison Table (4 Visions of Human Role) */
+    .figure-block {
+      margin: 32px 0; background: var(--surface);
+      border: 1px solid var(--rule); border-radius: 4px; padding: 20px;
+      font-family: 'Inter', sans-serif;
+    }
+    .figure-kicker {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy);
+      margin-bottom: 4px;
+    }
+    .figure-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.12rem; font-weight: 700; color: var(--ink); margin-bottom: 14px;
+    }
+    .table-scroll { overflow-x: auto; }
+    table.academic-table {
+      width: 100%; border-collapse: collapse; font-size: 0.84rem; line-height: 1.48;
+    }
+    .academic-table th {
+      text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--ink);
+      border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule-strong);
+      padding: 10px 10px; background: var(--surface-tint);
+    }
+    .academic-table td {
+      padding: 12px 10px; border-bottom: 1px solid var(--rule);
+      vertical-align: top; color: var(--ink-body);
+    }
+    .academic-table tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+
+    .badge {
+      display: inline-block; font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.66rem; font-weight: 600; padding: 2px 6px; border-radius: 3px;
+      white-space: nowrap;
+    }
+    .badge-high { background: var(--burgundy-soft); color: var(--burgundy); border: 1px solid rgba(139, 38, 53, 0.25); }
+    .badge-low { background: var(--teal-soft); color: var(--teal); border: 1px solid rgba(27, 107, 99, 0.25); }
+    .badge-ref { background: var(--surface-tint); color: var(--ink-muted); border: 1px solid var(--rule); }
+
+    .figure-caption {
+      margin-top: 12px; font-size: 0.76rem; color: var(--ink-muted); line-height: 1.45;
+    }
+
+    /* Two-Loop Visual Diagram (Dependency vs Sovereignty) */
+    .loops-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px;
+    }
+    .loop-card {
+      border: 1px solid var(--rule); border-radius: 4px; padding: 16px;
+    }
+    .loop-card.dep { background: var(--burgundy-soft); border-top: 3px solid var(--burgundy); }
+    .loop-card.sov { background: var(--teal-soft); border-top: 3px solid var(--teal); }
+    .loop-title {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;
+    }
+    .loop-card.dep .loop-title { color: var(--burgundy); }
+    .loop-card.sov .loop-title { color: var(--teal); }
+    .loop-step {
+      background: var(--surface); border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 3px; padding: 7px 10px; font-size: 0.8rem; color: var(--ink);
+      text-align: center; font-weight: 500;
+    }
+    .loop-arrow {
+      text-align: center; font-size: 0.85rem; font-weight: 700;
+      margin: 4px 0; color: var(--ink-muted);
+    }
+
+    /* Infrastructure Contrast Mini-Box */
+    .contrast-box {
+      margin: 26px 0; padding: 18px 22px;
+      background: var(--ochre-soft); border: 1px solid #e6d5bc;
+      border-left: 3.5px solid var(--ochre); border-radius: 2px;
+      font-family: 'Inter', sans-serif; font-size: 0.9rem; line-height: 1.58;
+    }
+    .contrast-box-title {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--ochre); margin-bottom: 8px;
+    }
+    .contrast-box ul { margin-left: 18px; display: flex; flex-direction: column; gap: 7px; color: var(--ink-body); }
+
+    /* References Section */
+    .references-section {
+      border-top: 2px solid var(--ink); padding-top: 22px; margin-top: 44px;
+      font-family: 'Inter', sans-serif;
+    }
+    .references-section h2 {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 1.35rem;
+      border: none; padding: 0; margin-bottom: 14px;
+    }
+    .ref-list {
+      list-style: none; display: flex; flex-direction: column; gap: 11px;
+      font-size: 0.84rem; line-height: 1.55; color: var(--ink-body);
+    }
+    .ref-item {
+      padding: 8px 12px; border-left: 3px solid transparent; border-radius: 0 4px 4px 0;
+      transition: all 0.25s ease;
+    }
+    .ref-item:target, .ref-item.flash {
+      background: var(--navy-soft); border-left-color: var(--navy);
+    }
+    .ref-num {
+      font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--navy);
+      margin-right: 6px;
+    }
+    .ref-item a { color: var(--navy); text-decoration: none; border-bottom: 1px solid var(--rule-strong); }
+    .ref-item a:hover { border-bottom-color: var(--navy); }
+
+    /* Formal Press Authorship & Citation Footer */
+    .press-footer-card {
+      margin-top: 38px; background: var(--surface);
+      border: 1px solid var(--rule); border-top: 3px solid var(--navy);
+      border-radius: 4px; padding: 24px 26px; font-family: 'Inter', sans-serif;
+    }
+    .pf-grid {
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start;
+    }
+    .pf-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); margin-bottom: 6px;
+    }
+    .pf-text { font-size: 0.85rem; color: var(--ink-body); line-height: 1.55; margin-bottom: 12px; }
+    .cite-code {
+      background: var(--surface-tint); border: 1px solid var(--rule); border-radius: 4px;
+      padding: 10px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+      color: var(--ink); line-height: 1.5; margin-bottom: 10px;
+    }
+    .pf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 600;
+      background: var(--navy); color: #ffffff;
+      font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 500;
+      padding: 10px 16px; border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Site Footer */
+    .site-footer {
+      border-top: 1px solid var(--rule); background: var(--surface-tint);
+      padding: 24px; text-align: center; font-size: 0.78rem; color: var(--ink-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .editorial-layout { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+      .toc-rail { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 18px; }
+    }
+    @media (max-width: 720px) {
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .loops-grid, .pf-grid { grid-template-columns: 1fr; }
+      .mark-sub { display: none; }
+    }
+
+    /* Print / Archival Academic PDF */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .masthead, .reading-progress, .toc-rail, .pf-links, .toast, .cite-tooltip { display: none !important; }
+      .article-hero { padding-top: 10px; }
+      .editorial-layout { grid-template-columns: 1fr; padding: 20px 0 0; }
+      .essay-body { font-size: 10.2pt; line-height: 1.5; }
+      .figure-block, .loop-card, .press-footer-card, .metric-cell, .pull-quote {
+        break-inside: avoid; box-shadow: none !important;
+      }
+      .site-footer { background: #fff !important; border-top: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Reading Progress Bar -->
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Formal Press Release Masthead -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="PPF.html" class="publication-mark">
+        <span class="mark-emblem">P</span>
+        <span class="mark-text">Project Prometheus <span class="mark-sub">Press &amp; Research Release</span></span>
+      </a>
+
+      <div class="masthead-tools">
+        <div class="font-sizer" role="group" aria-label="Adjust reading text size">
+          <button type="button" id="fontDec" title="Decrease font size">A&minus;</button>
+          <button type="button" id="fontInc" title="Increase font size">A+</button>
+        </div>
+        <button type="button" class="tool-btn" id="copyCitationTop">Cite Essay</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">Copy Link</button>
+        <button type="button" class="tool-btn primary" onclick="window.print()">Download PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Essay Hero Header -->
+  <div class="article-hero">
+    <div class="press-kicker">
+      <span>Policy &amp; Research Essay</span>
+      <span class="kicker-sep">&bull;</span>
+      <span>Dispatch No. 2026-03</span>
+      <span class="kicker-sep">&bull;</span>
+      <span class="kicker-date">December 19, 2026 &bull; 8 min read</span>
+    </div>
+
+    <h1>The Teacher or the Black-Box Boss</h1>
+    <p class="subtitle">
+      What December 2026’s landmark AI reports reveal about the future of human agency—and why education and sovereign AI literacy must remain at the center.
+    </p>
+
+    <div class="author-masthead">
+      <div class="author-monogram" aria-hidden="true">JF</div>
+      <div class="author-details">
+        <div class="author-name">Jie Fang</div>
+        <div class="author-affil">University of Stuttgart &mdash; Institute for Natural Language Processing (IMS)</div>
+        <div class="author-meta">Creator, Project Prometheus Framework (C.A.T.S. &amp; D.O.G.S.) &bull; Open-Source Research Release</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empirical Snapshot Strip -->
+  <div class="metrics-strip" aria-label="Key empirical indicators cited in this essay">
+    <div class="metric-cell warn">
+      <div class="metric-num">76%</div>
+      <div class="metric-label">Share of enterprise output tokens generated by AI agents (up from 3% in Nov 2025)</div>
+      <div class="metric-src">OpenAI, Dec 15, 2026 [2]</div>
+    </div>
+    <div class="metric-cell warn">
+      <div class="metric-num">500&times;</div>
+      <div class="metric-label">Jump in on-site cooling water from median to heaviest 10% agentic queries</div>
+      <div class="metric-src">OpenAI PBC, Dec 17, 2026 [3]</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-num">&minus;20%</div>
+      <div class="metric-label">Drop in US 4-year college computing-major enrollment from its 2024 peak</div>
+      <div class="metric-src">Anthropic, Dec 15, 2026 [4]</div>
+    </div>
+    <div class="metric-cell sov">
+      <div class="metric-num">&gt;70%</div>
+      <div class="metric-label">Of US adult AI learning queries are self-directed (led by languages &amp; ESL)</div>
+      <div class="metric-src">Google ATLAS 2.0, Dec 15 [5]</div>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Reading Area -->
+  <div class="editorial-layout">
+
+    <!-- Sticky Academic TOC -->
+    <aside class="toc-rail" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul class="toc-nav">
+        <li><a href="#intro" class="active">Overview</a></li>
+        <li><a href="#sec-1">1. From Tutor to “Step Back”</a></li>
+        <li><a href="#sec-2">2. Four Visions of Humans</a></li>
+        <li><a href="#sec-3">3. Economics of Dependency</a></li>
+        <li><a href="#sec-4">4. Specs Without Skill</a></li>
+        <li><a href="#sec-5">5. The Sovereignty Loop</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+      <div class="rail-cite-box">
+        <p><strong>Companion Releases:</strong></p>
+        <p>
+          <a href="ppf-atlas2-press.html" style="color:var(--navy);text-decoration:none;border-bottom:1px dotted var(--navy);">Google ATLAS 2.0 Brief &rarr;</a><br/>
+          <a href="ppf-openai2027-press.html" style="color:var(--navy);text-decoration:none;border-bottom:1px dotted var(--navy);">OpenAI 2027 Blueprint &rarr;</a>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Long-Form Academic Essay -->
+    <article class="essay-body">
+
+      <section id="intro">
+        <p class="drop-cap">
+          In the middle of December 2026, four of the most influential institutions in technology published major assessments of artificial intelligence within 48 hours of one another: <strong>Google</strong> (<em>ATLAS 2.0</em>, December 15), <strong>Anthropic</strong> (<em>Economic Index: Undercurrents</em>, December 15), <strong>OpenAI</strong> (<em>Frontier Firms</em>, December 15; <em>Public Benefit Impact Report</em>, December 17), and <strong>Andreessen Horowitz’s a16z Frontier</strong> (<em>Big Ideas 2027</em>, December 16–17)
+          <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a><a href="#ref-2" class="cite-ref" data-ref="2">[2]</a><a href="#ref-3" class="cite-ref" data-ref="3">[3]</a><a href="#ref-4" class="cite-ref" data-ref="4">[4]</a><a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>.
+        </p>
+        <p>
+          Read separately, each report looks like a snapshot of rapid progress. Read side by side, they expose a stark philosophical split—and an urgent warning about the role reserved for human beings in the next phase of AI.
+        </p>
+        <p>
+          The central question is no longer which laboratory owns the largest foundation model. It is far more fundamental: <strong>Will artificial intelligence function as a true teacher that strengthens human agency—or as a black-box boss that deepens corporate dependency?</strong>
+        </p>
+      </section>
+
+      <section id="sec-1">
+        <span class="sec-num">Section I</span>
+        <h2>From “Tutor” to “Step Back, Human” (2022–2026)</h2>
+        <p>
+          When conversational AI entered the mainstream in late 2022, its pitch centered on human augmentation: a brainstorming partner, a coding explainer, a personalized tutor. In hindsight, that framing owed as much to technical necessity as to idealism—early models hallucinated frequently enough that humans had to remain in the loop.
+        </p>
+        <p>
+          Four years later, the dominant narrative in Silicon Valley has inverted. Once reasoning models (2024) and coding agents (2025) became reliable enough to execute multi-step workflows, the primary commercial focus moved away from <em>teaching humans how to solve a problem</em> toward <em>taking the problem off human hands altogether</em>. By late 2026, OpenAI reported that agentic products (<em>Codex</em>, <em>ChatGPT Work</em>, and persistent <em>Dots</em>) had surged from <strong>3% of enterprise output tokens in November 2025 to 76% in November 2026</strong> <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>.
+        </p>
+        <p>
+          That shift did not merely change enterprise software. It quietly rewrote what technology leaders expect humans to be.
+        </p>
+      </section>
+
+      <section id="sec-2">
+        <span class="sec-num">Section II</span>
+        <h2>Four Visions of the Human Role</h2>
+        <p>
+          The December 2026 publications do not speak with one voice. They sit on a revealing spectrum—from bluntly post-human delegation, to softened corporate supervision, to economic caution, to empirical human-led learning:
+        </p>
+
+        <!-- Formal Academic Comparison Table -->
+        <div class="figure-block">
+          <div class="figure-kicker">Table 1 &bull; Comparative Synthesis</div>
+          <div class="figure-title">How Major December 2026 AI Reports Envision the Human Role</div>
+          <div class="table-scroll">
+            <table class="academic-table">
+              <thead>
+                <tr>
+                  <th style="width:22%;">Organization &amp; Date</th>
+                  <th style="width:58%;">Envisioned Human Role</th>
+                  <th style="width:20%;">Alignment with a16z</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>a16z Frontier / a16z</strong><br/><span style="font-size:0.76rem;color:var(--ink-muted);">Dec 16–17, 2026 <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a></span></td>
+                  <td><strong>Bluntest &amp; Most Extreme:</strong> “Leave human ergonomics behind,” “agents giving humans jobs and objectives,” humans kept mainly for high-level specs, accountability, and intent.</td>
+                  <td><span class="badge badge-ref">Baseline</span></td>
+                </tr>
+                <tr>
+                  <td><strong>OpenAI</strong><br/><span style="font-size:0.76rem;color:var(--ink-muted);">Dec 15 &amp; Dec 17 <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a><a href="#ref-3" class="cite-ref" data-ref="3">[3]</a></span></td>
+                  <td><strong>Softened Version of a16z:</strong> Uses gentler PR phrasing (“employees set the direction,” “preserve human control”), yet pushes the same direction: persistent <em>Dots</em> operating “without explicit prompting” while humans step back to approve and supervise.</td>
+                  <td><span class="badge badge-high">High Alignment</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Anthropic</strong><br/><span style="font-size:0.76rem;color:var(--ink-muted);">Dec 15 &amp; Oct 21 <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a></span></td>
+                  <td><strong>Most Cautious / Labor-Warning Tone:</strong> Does not celebrate demoting humans—warns that as agents solo 44%–51% of tasks, CS enrollments fell ~20% and firms (not workers) capture the productivity dividend.</td>
+                  <td><span class="badge badge-low">Low Alignment</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Google (ATLAS 2.0)</strong><br/><span style="font-size:0.76rem;color:var(--ink-muted);">Dec 15, 2026 <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a></span></td>
+                  <td><strong>Most Tool-Centric / Empirical:</strong> Shows everyday people actively steering AI as an on-demand guide or informal tutor for local livelihoods, household tasks (90%), and self-directed learning (70%)—not taking orders from autonomous agents.</td>
+                  <td><span class="badge badge-low">Low Alignment</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="figure-caption">
+            <strong>Source:</strong> Author’s synthesis of primary publications released between October and December 2026 (see References [1]–[5]).
+          </div>
+        </div>
+
+        <ul class="essay-list">
+          <li>
+            <strong>a16z Frontier &amp; a16z (<em>Big Ideas 2027</em>, Dec 16–17) — Humans Step Behind the Machine:</strong>
+            No document stated the Silicon Valley endgame more candidly than a16z. Previewing its 2027 themes, the firm literally pointed to <em>“agents giving humans jobs and objectives”</em> <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. In his essay <em>“Machine ergonomics,”</em> partner Will Bitsky wrote that in 2026 <em>“human-centric constraints were relaxed,”</em> predicting that in 2027 <em>“the physical world leaves human ergonomics behind.”</em> Elsewhere, Anish Acharya envisioned agents displaying executive traits (<em>“persuasiveness, conscientiousness, openness, appetite for risk”</em>) while <em>“calling people, arranging meetings and requesting access to documents and systems.”</em> Dan Boneh and Ittai Abraham declared that <em>“humans will no longer be trusted to write secure software,”</em> while Christian Crowley celebrated agents shipping fixes at 3 a.m. <em>“without waiting for a human.”</em> Even where a16z claimed humans remain central—writing high-level <em>“declarative… specifications (‘specs’)”</em> (Joachim Neu) and supplying <em>“independent judgment, accountability”</em> because <em>“an agent… has no stake in whether you listen”</em> (Emily Bennett)—the operational premise was clear: humans withdraw from craft, reading, and execution <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+          </li>
+          <li>
+            <strong>OpenAI (Dec 15 &amp; Dec 17) — The Softened Version of the Same Endgame:</strong>
+            OpenAI framed its narrative in gentler public-relations language: <em>“employees set the direction”</em> <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>, and its first Public Benefit Impact Report committed to <em>“protect people and preserve human control”</em> <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>. Yet operationally, it pushes the exact same dynamic as a16z. In OpenAI’s “2027 Agentic Enterprise,” persistent always-on agents (<em>Dots</em>) act <em>“like a virtual co-worker,”</em> pursuing goals <em>“without explicit prompting”</em> while humans step back to approve outputs and manage exceptions <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>.
+          </li>
+          <li>
+            <strong>Anthropic (<em>Undercurrents</em>, Dec 15; <em>Public Benefit Report</em>, Oct 21) — The Labor-Warning Voice:</strong>
+            Rather than celebrating human demotion, Anthropic sounded a cautious alarm. Across 63 US industries, high-AI-exposure sectors saw hourly labor productivity climb <strong>more than 20%</strong> since late 2022 (versus <strong>3%</strong> elsewhere), and surveyed workers estimated AI can now handle <strong>44% of their tasks alone</strong>—projected to reach <strong>50.8% by April 2027</strong> <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a>. Crucially, Anthropic warned that real hourly wages remained flat and the US <strong>labor share of income fell</strong> (to 52.8% in Q2 2026), suggesting <strong>firms—not workers—are capturing the productivity dividend</strong> <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a>.
+          </li>
+          <li>
+            <strong>Google (<em>ATLAS 2.0</em>, Dec 15) — The Human-Led Empirical Reality:</strong>
+            Analyzing <strong>60 million de-identified interactions across 151 countries</strong>, Google found a strikingly different picture of how ordinary people actually use AI today <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>. <strong>Nine in ten consumer conversations occur outside work</strong>, and <strong>learning ranks second globally (16.9%)</strong>—nearly double work usage (9.7%) <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>. Over <strong>70% of US adult learning queries are self-directed personal interest</strong>, led by <strong>foreign languages (17%)</strong> and English as a second language, where Google notes <em>“the alternative is often no tutor at all.”</em> Everyday citizens are not taking orders from autonomous bosses; they are trying to educate themselves and navigate daily life <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>.
+          </li>
+        </ul>
+      </section>
+
+      <section id="sec-3">
+        <span class="sec-num">Section III</span>
+        <h2>The Economics of Dependency—and the False “Electricity” Analogy</h2>
+        <p>
+          Why do frontier AI companies rarely make <em>deep, independent human learning</em> the centerpiece of their roadmap? The answer lies in <strong>business-model math</strong>.
+        </p>
+
+        <blockquote class="pull-quote">
+          “A true teacher succeeds by making themselves progressively less necessary. A centralized cloud AI monopoly cannot survive on that equation.”
+          <footer>— Core thesis contrasting pedagogical augmentation with metered cloud dependency</footer>
+        </blockquote>
+
+        <p>
+          As the learner masters mathematics, language, or software architecture, their autonomy increases and their reliance on the teacher falls. Education budgets are bounded, and as Google’s <em>ATLAS 2.0</em> demonstrates, users in lower-adoption nations already face a <strong>26-fold access (“reach”) gap</strong> because only <strong>28%</strong> are online and mobile data costs <strong>7% of monthly income</strong> <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>.
+        </p>
+        <p>
+          Payroll substitution, by contrast, funds hundred-billion-dollar data centers. OpenAI’s enterprise telemetry reveals why: moving from chat to persistent agents multiplies output tokens per active user from <strong>1&times; at typical firms to 8.1&times; at frontier firms—and 59&times; to 259&times; inside OpenAI’s own teams</strong> <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>. Even OpenAI’s “free” tier—serving <strong>&gt;90% of its 1.2 billion weekly users</strong>, including <strong>300 million+ weekly health queries</strong> and <strong>200 million+ monthly finance queries</strong> <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>—operates on a centralized cloud model shifting toward advertising and massive ecological overhead, where the <strong>heaviest 10% of queries (long agentic jobs) consume over half of all electricity and jump 500-fold in on-site water usage</strong> <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>.
+        </p>
+
+        <div class="contrast-box">
+          <div class="contrast-box-title">Why Calling Cloud AI “The New Electricity” Fails</div>
+          <ul>
+            <li><strong>True public infrastructure</strong> (electric grids, TCP/IP, HTTP) relies on <strong>open, vendor-neutral, strictly regulated protocols</strong>. A power utility does not inspect the book you read under a lamp, assign you tasks, or charge 259&times; rent when you think harder.</li>
+            <li><strong>Proprietary cloud agents</strong> are opaque, privately owned software layers consuming public electricity and water while accumulating continuous visibility into citizens’ emails, files, medical histories, and civic obligations (<strong>25&times; over-represented</strong> relative to survey time spent <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>).</li>
+          </ul>
+        </div>
+
+        <p>
+          Dependency on a black-box cloud agent is not a law of physics. It is a product design—and a commercial lock-in strategy.
+        </p>
+      </section>
+
+      <section id="sec-4">
+        <span class="sec-num">Section IV</span>
+        <h2>The Contradiction at the Heart of “Specs Without Skill”</h2>
+        <p>
+          Anthropic’s <em>Undercurrents</em> report surfaced an early warning sign that cuts straight through a16z’s optimism: <strong>US four-year college enrollment in computing majors has dropped nearly 20% from its 2024 peak</strong> <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a>. Students are already retreating from foundational technical learning under the assumption that machines will handle the code.
+        </p>
+        <p>
+          Here lies the fatal contradiction in the <em>“humans write specs, agents do the rest”</em> narrative. You cannot exercise <em>“independent judgment”</em> <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>, audit a 3 a.m. automated deployment, detect subtle algorithmic errors, or specify secure system behavior <strong>if you never learned how the underlying mechanism works</strong>. Deskilling the human operator in the name of “machine ergonomics” guarantees that humanity loses the very cognitive capability required to govern the machines.
+        </p>
+        <p>
+          Remarkably, all three frontier laboratories admitted in late 2026 that they <strong>still cannot prove whether their platforms actually produce real learning or societal outcomes</strong>: Google noted <em>ATLAS 2.0</em> cannot measure <em>“the ultimate outcome of those interactions, such as the amount of time saved or degree of quality improvement”</em> <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>; Anthropic’s October 2026 Public Benefit Report conceded it lacked sufficient evidence to confirm whether much of its education and healthcare work achieved intended results <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a>; and OpenAI closed its December 2026 report noting it is <em>“still figuring out the best way to measure and communicate our impact”</em> <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>.
+        </p>
+      </section>
+
+      <section id="sec-5">
+        <span class="sec-num">Section V</span>
+        <h2>Putting Education and Sovereign AI Literacy Back at the Center</h2>
+        <p>
+          If Europe and global civil society accept the Silicon Valley narrative passively, they inherit <strong>the Dependency Loop</strong>. The alternative is <strong>the Sovereignty Loop</strong>—aligned directly with <strong>Article 3(56), Article 4 (AI Literacy), and Article 14 (Human Oversight) of the European AI Act</strong> <a href="#ref-6" class="cite-ref" data-ref="6">[6]</a>.
+        </p>
+
+        <!-- Dual Feedback Loop Editorial Figure -->
+        <div class="figure-block">
+          <div class="figure-kicker">Figure 1 &bull; Architectural Feedback Loops</div>
+          <div class="figure-title">Two Divergent Paths for Human–AI Co-Evolution</div>
+          <div class="loops-grid">
+            <div class="loop-card dep">
+              <div class="loop-title">The Dependency Loop (Cloud Status Quo)</div>
+              <div class="loop-step">Opaque Black-Box Cloud Agent</div>
+              <div class="loop-arrow">&darr;</div>
+              <div class="loop-step">Human Withdraws from Execution &amp; Craft</div>
+              <div class="loop-arrow">&darr;</div>
+              <div class="loop-step">Foundational Literacy Erodes (&minus;20% CS)</div>
+              <div class="loop-arrow">&darr;</div>
+              <div class="loop-step">Cannot Audit &rarr; 259&times; Token &amp; Data Lock-In</div>
+            </div>
+            <div class="loop-card sov">
+              <div class="loop-title">The Sovereignty Loop (Project Prometheus)</div>
+              <div class="loop-step">Transparent Local “Glass-Box” (C.A.T.S.)</div>
+              <div class="loop-arrow">&darr;</div>
+              <div class="loop-step">Exposes Memory, Sources &amp; Tool Traces</div>
+              <div class="loop-arrow">&darr;</div>
+              <div class="loop-step">Human Agency &amp; AI Literacy Grow (Art. 4)</div>
+              <div class="loop-arrow">&darr;</div>
+              <div class="loop-step">Deterministic Local Control (D.O.G.S. &bull; &euro;0 Fee)</div>
+            </div>
+          </div>
+          <div class="figure-caption">
+            <strong>Figure 1:</strong> Contrasting the self-reinforcing dependency cycle of proprietary cloud automation with the human-centered sovereignty loop implemented in Project Prometheus Framework.
+          </div>
+        </div>
+
+        <ul class="essay-list">
+          <li>
+            <strong>Teaching the Mechanism, Not Hiding It:</strong> Systems like <strong>C.A.T.S.</strong> (<em>Character AI Tutor System</em>, within the open-source <strong>Project Prometheus Framework</strong>) execute quantized compact models (1–4B parameters) <strong>100% offline on ordinary consumer CPUs</strong>. By exposing working-memory bounds, retrieved expert sources, and tool traces right beside the dialogue, the system turns everyday domain tutoring (including language learning, where Google confirms global need is highest <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>) into experiential <strong>AI Literacy</strong>—at zero token cost and zero data-center energy draw.
+          </li>
+          <li>
+            <strong>Keeping Automation Deterministic and Human-Governed:</strong> Paired with headless, stateless task engines like <strong>D.O.G.S.</strong>, routine document, policy, and administrative pipelines (where Google shows <strong>73% of real-world work AI use clusters</strong> <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>) run locally via modular, rule-based tools under strict <strong>Human-in-the-Loop</strong> checkpoints—eliminating both the 259&times; cloud token tax and the privacy hazards of always-on foreign agents.
+          </li>
+        </ul>
+      </section>
+
+      <section id="conclusion">
+        <span class="sec-num">Conclusion</span>
+        <h2>Choosing Human Capability Over Corporate Convenience</h2>
+        <p>
+          The December 2026 reports give the world an unusually clear choice. a16z and the frontier hyperscalers have shown us one path: <strong>a world where “human-centric constraints are relaxed,” workers pay mounting rents to cloud agents they no longer understand, and machines quietly set human objectives</strong> <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a><a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>.
+        </p>
+        <p>
+          Google’s 60 million prompts remind us what humans <em>actually</em> asked for: an accessible, patient tutor where previously there was none <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>. Keeping <strong>education, transparency, and sovereign AI literacy</strong> at the center is not a conservative brake on technological progress—it is the only way to ensure artificial intelligence expands human capability rather than replacing human autonomy.
+        </p>
+      </section>
+
+      <!-- Academic References -->
+      <section class="references-section" id="references">
+        <h2>References</h2>
+        <ol class="ref-list">
+          <li class="ref-item" id="ref-1">
+            <span class="ref-num">[1]</span>
+            <strong>Andreessen Horowitz (a16z) &amp; a16z Frontier</strong> (Dec 16–17, 2026). <em>Big Ideas 2027: Parts 1 &amp; 2</em> and <em>25 Predictions for 2027</em> — Essays by Will Bitsky (“Machine ergonomics”), Anish Acharya (“Human coordination becomes a model capability”), Dan Boneh &amp; Ittai Abraham, Christian Crowley, Pranav Garimidi, Noah Levine, Joachim Neu, and Emily Bennett (“Your agents don’t have skin in the game”). <em>a16z.com / a16zfrontier.com</em>.
+          </li>
+          <li class="ref-item" id="ref-2">
+            <span class="ref-num">[2]</span>
+            <strong>OpenAI</strong> (Dec 15, 2026). <em>AI use is accelerating. So is the gap between companies. Frontier firms preview how enterprise AI will evolve in 2027.</em> OpenAI Company Research.
+          </li>
+          <li class="ref-item" id="ref-3">
+            <span class="ref-num">[3]</span>
+            <strong>OpenAI Group PBC</strong> (Dec 17, 2026). <em>Public Benefit Impact Report 2026</em> (incorporating OpenAI’s Dec 9, 2026 electricity, water, and carbon technical disclosure).
+          </li>
+          <li class="ref-item" id="ref-4">
+            <span class="ref-num">[4]</span>
+            <strong>Anthropic Economics Team</strong> (Dec 15, 2026). <em>Anthropic Economic Index report: Undercurrents</em> (Legate-Yang, R., Lyubich, E., Heller, R., Massenkoff, M., &amp; McCrory, P.); and <strong>Anthropic</strong> (Oct 21, 2026). <em>2026 Public Benefit Report</em>.
+          </li>
+          <li class="ref-item" id="ref-5">
+            <span class="ref-num">[5]</span>
+            <strong>Google AI &amp; Economy Program, Google DeepMind, &amp; Stanford Hoover Institution</strong> (Dec 15, 2026). Abi-Rafeh, R., Iscenko, Z., Manyika, J., et al., <em>Findings from Google’s AI &amp; Economy ATLAS 2.0</em>. <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer">arXiv:2612.24667v1</a>.
+          </li>
+          <li class="ref-item" id="ref-6">
+            <span class="ref-num">[6]</span>
+            <strong>European Parliament &amp; Council</strong> (2024). <em>Regulation (EU) 2024/1689 (Artificial Intelligence Act)</em> &mdash; Art. 3(56) (Definition of AI Literacy), Art. 4 (AI Literacy Obligation), and Art. 14 (Human Oversight).
+          </li>
+        </ol>
+      </section>
+
+      <!-- Formal Authorship, Citation & Press Kit Card -->
+      <div class="press-footer-card">
+        <div class="pf-grid">
+          <div>
+            <div class="pf-label">About the Author</div>
+            <p class="pf-text">
+              <strong>Jie Fang</strong> is the creator of the open-source <strong>Project Prometheus Framework (PPF)</strong>—comprising <strong>C.A.T.S.</strong> and <strong>D.O.G.S.</strong>—focused on sovereign, local-first, CPU-optimized AI literacy and human-in-the-loop workflows.
+            </p>
+            <div class="pf-links">
+              <a href="PPF.html" class="tool-btn">Explore PPF Framework</a>
+              <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="tool-btn">Source: Google ATLAS 2.0 &nearr;</a>
+              <button type="button" class="tool-btn primary" onclick="window.print()">Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="pf-label">How to Cite This Essay</div>
+            <div class="cite-code" id="citationText">Fang, J. (2026, December 19). The Teacher or the Black-Box Boss: What December 2026’s Landmark AI Reports Reveal About the Future of Human Agency. Project Prometheus Framework, Dispatch No. 2026-03.</div>
+            <button type="button" class="tool-btn" id="copyCitationBottom">Copy Formatted Citation</button>
+          </div>
+        </div>
+      </div>
+
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    &copy; 2026 Project Prometheus Framework (PPF) &bull; Published as an Open Research &amp; Press Essay &bull; Stuttgart, Germany
+  </footer>
+
+  <!-- Citation Tooltip & Toast -->
+  <div class="cite-tooltip" id="citeTooltip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Citation hover preview map
+    const refPreviews = {
+      "1": "a16z & a16z Frontier (Dec 16–17, 2026): Big Ideas 2027 (Parts 1–2) & 25 Predictions — Bitsky, Acharya, Boneh & Abraham, Crowley, Neu, Bennett.",
+      "2": "OpenAI (Dec 15, 2026): Enterprise Report — 'AI use is accelerating. So is the gap between companies.' (76% agentic tokens, 8.1×–259× multiplier).",
+      "3": "OpenAI Group PBC (Dec 17, 2026): Public Benefit Impact Report 2026 (1.2B weekly users, 500× water jump on heavy 10% queries, 2026 pauses).",
+      "4": "Anthropic (Dec 15, 2026): Economic Index 'Undercurrents' (44%–51% tasks, −20% CS enrollment, falling labor share) & Oct 21 Public Benefit Report.",
+      "5": "Google, DeepMind & Stanford Hoover (Dec 15, 2026): AI & Economy ATLAS 2.0, arXiv:2612.24667v1 (60M interactions, 151 countries).",
+      "6": "European Union (2024): Regulation (EU) 2024/1689 (EU AI Act) — Art. 3(56), Art. 4 (AI Literacy), Art. 14 (Human Oversight)."
+    };
+
+    // Reading Progress & Scroll-Spy TOC
+    const progressBar = document.getElementById('progressBar');
+    const sections = document.querySelectorAll('article section[id]');
+    const tocLinks = document.querySelectorAll('.toc-nav a');
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = (h > 0 ? Math.min((y / h) * 100, 100) : 0) + '%';
+
+      let current = 'intro';
+      sections.forEach(sec => {
+        if (y >= sec.offsetTop - 130) current = sec.id;
+      });
+      tocLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+      });
+    }, { passive: true });
+
+    // Human-Centered Font Size Control
+    let bodyScale = 1.09;
+    const setFont = () => {
+      document.documentElement.style.setProperty('--font-size-body', bodyScale.toFixed(2) + 'rem');
+    };
+    document.getElementById('fontInc').addEventListener('click', () => {
+      if (bodyScale < 1.32) { bodyScale += 0.07; setFont(); }
+    });
+    document.getElementById('fontDec').addEventListener('click', () => {
+      if (bodyScale > 0.94) { bodyScale -= 0.07; setFont(); }
+    });
+
+    // Toast Helper
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    // Copy Citation & Copy Link Buttons
+    const citationText = document.getElementById('citationText').textContent.trim();
+    const copyCitation = () => {
+      navigator.clipboard.writeText(citationText)
+        .then(() => showToast('Citation copied to clipboard.'))
+        .catch(() => showToast('Select the citation box to copy manually.'));
+    };
+    document.getElementById('copyCitationTop').addEventListener('click', copyCitation);
+    document.getElementById('copyCitationBottom').addEventListener('click', copyCitation);
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => showToast('Article link copied.'))
+        .catch(() => showToast('Copy the URL from your browser bar.'));
+    });
+
+    // Interactive Citation Tooltips & Highlight Jump
+    const tooltip = document.getElementById('citeTooltip');
+    document.querySelectorAll('.cite-ref').forEach(ref => {
+      ref.addEventListener('mouseenter', e => {
+        const id = ref.dataset.ref;
+        tooltip.innerHTML = `<strong>Reference [${id}]</strong>${refPreviews[id] || ''}`;
+        tooltip.classList.add('visible');
+        positionTooltip(e);
+      });
+      ref.addEventListener('mousemove', positionTooltip);
+      ref.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+      ref.addEventListener('click', () => {
+        const target = document.getElementById('ref-' + ref.dataset.ref);
+        if (target) {
+          target.classList.remove('flash');
+          void target.offsetWidth;
+          target.classList.add('flash');
+          setTimeout(() => target.classList.remove('flash'), 2000);
+        }
+      });
+    });
+
+    function positionTooltip(e) {
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+      if (left + 350 > window.innerWidth) left = e.clientX - 350;
+      if (top + 110 > window.innerHeight) top = e.clientY - 110;
+      tooltip.style.left = Math.max(10, left) + 'px';
+      tooltip.style.top = Math.max(10, top) + 'px';
+    }
+  </script>
+
+</body>
+</html>

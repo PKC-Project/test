@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Sovereign 80% Engine: Answering OpenAI’s 2027 Agentic Enterprise Blueprint — Project Prometheus</title>
+  <meta name="description" content="How C.A.T.S. and D.O.G.S. fulfill OpenAI’s 5 steps for 2027 agentic enterprises on local CPUs without paying a 20×–259× cloud token tax—backed by OpenAI (Dec 15, 2026) and Google ATLAS 2.0 data." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Project Prometheus Dark Editorial Theme */
+      --bg: #030305;
+      --bg-elevated: #0b0c12;
+      --card: rgba(15, 17, 26, 0.88);
+      --card-solid: #11131e;
+      --text: #f8fafc;
+      --text-body: #cbd5e1;
+      --text-muted: #8b949e;
+      --border: rgba(255, 255, 255, 0.09);
+      --amber: #ff9f1c;
+      --amber-bright: #ffbf69;
+      --amber-dim: rgba(255, 159, 28, 0.14);
+      --cyan: #00f5d4;
+      --cyan-dim: rgba(0, 245, 212, 0.11);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.14);
+      --gold: #e0a96d;
+      --gold-dim: rgba(224, 169, 109, 0.14);
+      --red-alert: #f43f5e;
+      --red-dim: rgba(244, 63, 94, 0.12);
+      --grid-line: rgba(255, 255, 255, 0.025);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    body.light-mode {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --card-solid: #f1f5f9;
+      --text: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --amber: #b45309;
+      --amber-bright: #d97706;
+      --amber-dim: #fef3c7;
+      --cyan: #0f766e;
+      --cyan-dim: #f0fdfa;
+      --purple: #7e22ce;
+      --purple-dim: #faf5ff;
+      --gold: #9a6b35;
+      --gold-dim: #fef9c3;
+      --red-alert: #be123c;
+      --red-dim: #fff1f2;
+      --grid-line: rgba(15, 23, 42, 0.03);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.75;
+      font-size: 16.5px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 42px 42px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-bloom {
+      position: fixed;
+      top: -20vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 85vw;
+      height: 60vh;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.08) 0%, rgba(0, 245, 212, 0.05) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body.light-mode .ambient-bloom { display: none; }
+
+    /* Progress Bar */
+    .progress-track {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--purple), var(--cyan), var(--amber));
+      transition: width 0.08s linear;
+    }
+
+    /* Sticky Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 150;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      background: rgba(3, 3, 5, 0.84);
+      border-bottom: 1px solid var(--border);
+    }
+    body.light-mode .navbar { background: rgba(248, 250, 252, 0.92); }
+
+    .nav-inner {
+      max-width: 1180px; margin: 0 auto; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+
+    .nav-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--text);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.06em;
+    }
+
+    .pulse-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn-ui {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem; font-weight: 700;
+      color: var(--text-muted); background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px;
+      cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .btn-ui:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-ui.btn-primary {
+      background: var(--amber); color: #030305; border-color: var(--amber);
+    }
+    .btn-ui.btn-primary:hover { background: var(--amber-bright); color: #030305; }
+
+    /* Hero Masthead */
+    .hero {
+      position: relative; z-index: 5;
+      max-width: 1040px; margin: 0 auto;
+      padding: 56px 24px 34px;
+    }
+
+    .hero-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+      color: var(--purple); margin-bottom: 16px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+
+    .kicker-pill {
+      background: var(--cyan-dim); color: var(--cyan);
+      border: 1px solid rgba(0, 245, 212, 0.3);
+      padding: 2px 9px; border-radius: 999px; font-size: 0.7rem;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 4.3vw, 3.25rem);
+      font-weight: 800; line-height: 1.13; letter-spacing: -0.025em;
+      color: var(--text); margin-bottom: 20px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.06rem, 1.75vw, 1.28rem);
+      line-height: 1.58; color: var(--text-body);
+      max-width: 880px; margin-bottom: 28px;
+    }
+
+    .byline-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 16px 20px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      font-size: 0.84rem; color: var(--text-muted);
+    }
+    .byline-left strong { color: var(--text); }
+
+    .source-link {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.74rem;
+      color: var(--cyan); text-decoration: none; border-bottom: 1px dashed var(--cyan);
+    }
+    .source-link:hover { opacity: 0.8; }
+
+    /* KPI Ribbon */
+    .kpi-ribbon {
+      position: relative; z-index: 5;
+      max-width: 1040px; margin: 0 auto 44px; padding: 0 24px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 3px solid var(--purple);
+      border-radius: 10px; padding: 18px 16px; box-shadow: var(--shadow);
+    }
+    .kpi-card.red { border-top-color: var(--red-alert); }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.cyan { border-top-color: var(--cyan); }
+
+    .kpi-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem; font-weight: 800; line-height: 1.1;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .kpi-desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.35; }
+    .kpi-cite {
+      margin-top: 8px; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem; color: var(--purple); text-transform: uppercase;
+    }
+    .kpi-card.red .kpi-cite { color: var(--red-alert); }
+    .kpi-card.amber .kpi-cite { color: var(--amber); }
+    .kpi-card.cyan .kpi-cite { color: var(--cyan); }
+
+    /* 2-Column Editorial Grid */
+    .layout-grid {
+      position: relative; z-index: 5;
+      max-width: 1180px; margin: 0 auto; padding: 0 24px 80px;
+      display: grid; grid-template-columns: 240px minmax(0, 770px);
+      justify-content: center; gap: 44px; align-items: start;
+    }
+
+    /* Sticky TOC */
+    .toc-sidebar {
+      position: sticky; top: 84px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px;
+    }
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--amber); margin-bottom: 12px;
+    }
+    .toc-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .toc-link {
+      display: block; font-size: 0.8rem; line-height: 1.35;
+      color: var(--text-muted); text-decoration: none;
+      padding-left: 10px; border-left: 2px solid transparent; transition: all 0.2s ease;
+    }
+    .toc-link:hover, .toc-link.active { color: var(--text); border-left-color: var(--cyan); }
+    .toc-cta {
+      margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);
+      font-size: 0.75rem; color: var(--text-muted); line-height: 1.45;
+    }
+
+    /* Typography */
+    .article-content section { margin-bottom: 52px; scroll-margin-top: 90px; }
+    .sec-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber);
+      margin-bottom: 6px; display: block;
+    }
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.92rem);
+      font-weight: 800; line-height: 1.22; color: var(--text); margin-bottom: 16px;
+    }
+    h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.15rem; font-weight: 700; color: var(--text); margin: 22px 0 10px;
+    }
+    p { margin-bottom: 16px; color: var(--text-body); }
+    p strong, li strong { color: var(--text); font-weight: 600; }
+
+    /* Pull Quote */
+    .pull-quote {
+      margin: 26px 0; padding: 20px 24px;
+      background: var(--purple-dim); border-left: 4px solid var(--purple);
+      border-radius: 0 10px 10px 0;
+      font-family: 'Space Grotesk', sans-serif; font-size: 1.18rem; font-weight: 600;
+      line-height: 1.48; color: var(--text);
+    }
+    .pull-quote cite {
+      display: block; margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; font-style: normal;
+      color: var(--purple);
+    }
+
+    /* Viz Panels */
+    .viz-panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px; margin: 28px 0; box-shadow: var(--shadow);
+    }
+    .viz-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .viz-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .viz-subtitle { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .viz-badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.66rem;
+      padding: 3px 8px; border-radius: 4px;
+      background: var(--purple-dim); color: var(--purple);
+      border: 1px solid rgba(168, 85, 247, 0.3); font-weight: 700;
+    }
+
+    /* Trajectory Vertical Column Chart (Sep 25 -> Nov 26) */
+    .timeline-chart {
+      display: grid; grid-template-columns: repeat(8, 1fr);
+      gap: 10px; align-items: end; height: 190px;
+      padding: 14px 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .t-col {
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%;
+    }
+    .t-val {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
+      color: var(--text); margin-bottom: 6px;
+    }
+    .t-bar {
+      width: 100%; max-width: 44px; border-radius: 6px 6px 0 0;
+      background: linear-gradient(180deg, var(--cyan), rgba(0, 245, 212, 0.35));
+      min-height: 4px;
+    }
+    .t-bar.peak { background: linear-gradient(180deg, var(--amber), rgba(255, 159, 28, 0.45)); }
+    .t-labels {
+      display: grid; grid-template-columns: repeat(8, 1fr);
+      gap: 10px; padding-top: 8px; text-align: center;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; color: var(--text-muted);
+    }
+
+    /* Horizontal Token Multiplier Bars */
+    .bar-group { display: flex; flex-direction: column; gap: 13px; }
+    .bar-row-label {
+      display: flex; justify-content: space-between; font-size: 0.82rem;
+      margin-bottom: 5px; color: var(--text-body);
+    }
+    .bar-row-label strong { font-family: 'JetBrains Mono', monospace; color: var(--text); }
+    .bar-track {
+      width: 100%; height: 11px; background: var(--card-solid);
+      border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .fill-muted { background: #64748b; }
+    .fill-amber { background: linear-gradient(90deg, #ff9f1c, #ffbf69); }
+    .fill-purple { background: linear-gradient(90deg, #7e22ce, #c084fc); }
+    .fill-red { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .fill-cyan { background: linear-gradient(90deg, #0d9488, #00f5d4); }
+
+    .viz-footnote {
+      margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Evolution Arc Strip */
+    .arc-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+      margin: 22px 0;
+    }
+    .arc-node {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 10px; text-align: center;
+    }
+    .arc-node.highlight { border-color: var(--cyan); background: var(--cyan-dim); }
+    .arc-year {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 800;
+      color: var(--amber); margin-bottom: 4px;
+    }
+    .arc-node.highlight .arc-year { color: var(--cyan); }
+    .arc-name { font-size: 0.78rem; font-weight: 700; color: var(--text); line-height: 1.25; }
+
+    /* Dual Architecture Cards (Statefulness & Execution) */
+    .engine-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0;
+    }
+    .engine-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px;
+    }
+    .engine-card.cats { border-top: 3px solid var(--cyan); }
+    .engine-card.dogs { border-top: 3px solid var(--purple); }
+    .engine-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .engine-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 800; }
+    .engine-card.cats .engine-title { color: var(--cyan); }
+    .engine-card.dogs .engine-title { color: var(--purple); }
+    .engine-pill {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 4px; text-transform: uppercase;
+    }
+    .cats .engine-pill { background: var(--cyan-dim); color: var(--cyan); }
+    .dogs .engine-pill { background: var(--purple-dim); color: var(--purple); }
+    .engine-sub { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 12px; }
+    .engine-card p { font-size: 0.88rem; line-height: 1.55; margin-bottom: 12px; }
+    .engine-list {
+      list-style: none; font-size: 0.82rem; color: var(--text-body);
+      border-top: 1px solid var(--border); padding-top: 10px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+
+    /* INTERACTIVE 5-STEP MAPPING MATRIX */
+    .filter-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 20px;
+    }
+    .filter-btn {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--text-muted);
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .filter-btn.active {
+      background: var(--cyan-dim); color: var(--cyan); border-color: var(--cyan);
+    }
+
+    .steps-stack { display: flex; flex-direction: column; gap: 16px; }
+
+    .step-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; box-shadow: var(--shadow);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .step-card.hidden { display: none; }
+    .step-card:hover { border-color: rgba(255, 255, 255, 0.22); }
+
+    .step-top {
+      padding: 14px 20px; background: var(--card-solid);
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .step-label {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; font-weight: 700; color: var(--text);
+    }
+    .step-num {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 800;
+      background: var(--amber); color: #030305; padding: 2px 8px; border-radius: 4px;
+    }
+    .step-engines { display: flex; gap: 6px; }
+    .eng-badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; font-weight: 700;
+      padding: 2px 7px; border-radius: 4px;
+    }
+    .eng-badge.dogs { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(168, 85, 247, 0.35); }
+    .eng-badge.cats { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(0, 245, 212, 0.35); }
+
+    .step-split {
+      display: grid; grid-template-columns: 1fr 1.25fr;
+    }
+    .step-cloud {
+      padding: 16px 20px; border-right: 1px solid var(--border);
+      background: rgba(244, 63, 94, 0.03);
+    }
+    .step-ppf {
+      padding: 16px 20px;
+      background: rgba(0, 245, 212, 0.025);
+    }
+    .split-head {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;
+    }
+    .step-cloud .split-head { color: var(--red-alert); }
+    .step-ppf .split-head { color: var(--cyan); }
+    .step-split p { font-size: 0.86rem; line-height: 1.55; margin-bottom: 0; }
+
+    /* Sovereign 80/20 Reality Box */
+    .split-80-20 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0;
+    }
+    .scope-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+    }
+    .scope-box.cloud-edge { border-left: 4px solid var(--amber); }
+    .scope-box.ppf-core { border-left: 4px solid var(--cyan); background: var(--cyan-dim); }
+    .scope-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 800;
+      text-transform: uppercase; margin-bottom: 8px; display: block;
+    }
+    .cloud-edge .scope-tag { color: var(--amber); }
+    .ppf-core .scope-tag { color: var(--cyan); }
+    .scope-box h4 { font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; margin-bottom: 8px; color: var(--text); }
+    .scope-box p { font-size: 0.88rem; margin-bottom: 0; }
+
+    /* Cross-Reference Google ATLAS 2.0 Box */
+    .atlas-bridge {
+      background: var(--gold-dim); border: 1px solid rgba(224, 169, 109, 0.35);
+      border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0;
+      padding: 20px 22px; margin: 26px 0;
+    }
+    .atlas-bridge-head {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--gold); margin-bottom: 8px;
+    }
+    .atlas-bridge ul { padding-left: 18px; color: var(--text-body); font-size: 0.92rem; }
+    .atlas-bridge li { margin-bottom: 8px; }
+    .atlas-bridge li:last-child { margin-bottom: 0; }
+
+    /* Footer */
+    .press-footer {
+      background: var(--card); border: 1px solid var(--border);
+      border-top: 3px solid var(--amber); border-radius: 12px;
+      padding: 28px; margin-top: 40px;
+    }
+    .press-footer h3 { margin-top: 0; font-size: 1.25rem; }
+    .source-card {
+      background: var(--card-solid); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px 18px; margin: 18px 0;
+      font-size: 0.84rem; color: var(--text-muted); line-height: 1.6;
+    }
+    .source-card strong { color: var(--text); }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+
+    @media (max-width: 980px) {
+      .layout-grid { grid-template-columns: 1fr; gap: 28px; }
+      .toc-sidebar { position: static; }
+    }
+    @media (max-width: 760px) {
+      .kpi-ribbon { grid-template-columns: repeat(2, 1fr); }
+      .engine-grid, .step-split, .split-80-20 { grid-template-columns: 1fr; }
+      .step-cloud { border-right: none; border-bottom: 1px solid var(--border); }
+      .arc-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media print {
+      .bg-grid, .ambient-bloom, .navbar, .progress-track, .toc-sidebar, .filter-bar, .cta-row { display: none !important; }
+      body { background: #fff !important; color: #000 !important; font-size: 10.5pt; }
+      .layout-grid { grid-template-columns: 1fr; padding: 0; }
+      .hero, .kpi-ribbon { padding-left: 0; padding-right: 0; }
+      .step-card.hidden { display: block !important; }
+      .kpi-card, .viz-panel, .engine-card, .step-card, .scope-box, .atlas-bridge, .press-footer {
+        background: #fff !important; color: #000 !important; box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important; break-inside: avoid;
+      }
+      p, li, .kpi-desc { color: #1e293b !important; }
+      h1, h2, h3, h4, .kpi-num { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="ambient-bloom"></div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="PPF.html" class="nav-brand">
+        <span class="pulse-dot"></span>
+        <span>PROJECT PROMETHEUS // PRESS DISPATCH</span>
+      </a>
+      <div class="nav-controls">
+        <a href="ppf-atlas2-press.html" class="btn-ui">Companion: Google ATLAS 2.0</a>
+        <button class="btn-ui" id="theme-toggle" type="button">Light Reader</button>
+        <button class="btn-ui" onclick="window.print()" type="button">Export PDF</button>
+        <a href="#five-steps" class="btn-ui btn-primary">See 5-Step Blueprint</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Masthead -->
+  <div class="hero">
+    <div class="hero-kicker">
+      <span class="kicker-pill">Enterprise &amp; Sovereignty Analysis</span>
+      <span>December 17, 2026 • Response to OpenAI (Dec 15) &amp; Google ATLAS 2.0</span>
+    </div>
+    <h1>The Sovereign 80% Engine: Why SMEs, Schools &amp; Public Agencies Don’t Need a 259&times; Cloud Token Bill to Enter the Agentic Era</h1>
+    <p class="hero-subtitle">
+      On December 15, 2026, OpenAI laid out its blueprint for 2027 as the "Year of Agentic Enterprises," celebrating a surge where agents generate 76% of enterprise tokens—and multiply token consumption up to 259&times; per user. Cross-referenced with Google’s <em>ATLAS 2.0</em> released the same day, the data reveals an alternative path: deterministic local tools paired with compact open models.
+    </p>
+
+    <div class="byline-bar">
+      <div class="byline-left">
+        By <strong>Jie Fang</strong> • Researcher at University of Stuttgart (IRIS / IMS) &amp; Architect of <strong>C.A.T.S. &amp; D.O.G.S.</strong>
+      </div>
+      <div>
+        Cross-Reference: <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="source-link">Google ATLAS 2.0 (arXiv:2612.24667v1)</a> • OpenAI Enterprise Report (Dec 15, 2026)
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Summary Ribbon -->
+  <div class="kpi-ribbon">
+    <div class="kpi-card">
+      <div class="kpi-num">76%</div>
+      <div class="kpi-desc">Of enterprise output tokens now come from agentic products (up from 3% a year ago)</div>
+      <div class="kpi-cite">OpenAI • Nov 2026 Telemetry</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-num">8.1&times;</div>
+      <div class="kpi-desc">Usage gap between "frontier" and typical firms—expanding up to 259&times; inside OpenAI</div>
+      <div class="kpi-cite">OpenAI • Token Explosion</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-num">73%</div>
+      <div class="kpi-desc">Of real-world work AI use sits in just 250 structured tasks (admin docs, specs, data)</div>
+      <div class="kpi-cite">Google ATLAS 2.0 • Finding 2</div>
+    </div>
+    <div class="kpi-card cyan">
+      <div class="kpi-num">€0</div>
+      <div class="kpi-desc">Marginal token fees or cloud server costs using local CPU engines (C.A.T.S. &amp; D.O.G.S.)</div>
+      <div class="kpi-cite">Project Prometheus • Local-First</div>
+    </div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="layout-grid">
+
+    <aside class="toc-sidebar">
+      <div class="toc-title">Article Sections</div>
+      <ul class="toc-list">
+        <li><a href="#token-explosion" class="toc-link active">1. The 2026 Agentic Token Surge</a></li>
+        <li><a href="#google-bridge" class="toc-link">2. What OpenAI &amp; Google Prove Together</a></li>
+        <li><a href="#dual-engines" class="toc-link">3. C.A.T.S. &amp; D.O.G.S. Architecture</a></li>
+        <li><a href="#five-steps" class="toc-link">4. Mapping OpenAI’s 5 Steps for 2027</a></li>
+        <li><a href="#sovereign-80" class="toc-link">5. The Sovereign 80% Reality Check</a></li>
+      </ul>
+      <div class="toc-cta">
+        <strong>Two Engines, Zero Tokens:</strong><br/>
+        • <span style="color:var(--cyan)">C.A.T.S.</span> (Stateful Synchronous)<br/>
+        • <span style="color:var(--purple)">D.O.G.S.</span> (Stateless Asynchronous)
+      </div>
+    </aside>
+
+    <main class="article-content">
+
+      <!-- Section 1 -->
+      <section id="token-explosion">
+        <span class="sec-tag">01 // The Token Explosion</span>
+        <h2>Agents Overtook Chatbots in 2026—and Multiplied the Cloud Meter</h2>
+        <p>
+          In its December 15, 2026 report, <em>"AI use is accelerating. So is the gap between companies,"</em> OpenAI documents a decisive structural shift inside the enterprise. Within twelve months, agentic products—tools like <em>Codex</em>, <em>ChatGPT Work</em>, and always-on <em>Dots</em>—surged from <strong>3% of enterprise output tokens in November 2025 to 76% by November 2026</strong>, crossing 50% in every single industry studied (from 62% in finance to 82% in manufacturing).
+        </p>
+
+        <!-- Trajectory Chart -->
+        <div class="viz-panel">
+          <div class="viz-header">
+            <div>
+              <div class="viz-title">Share of Enterprise Output Tokens Generated by AI Agents</div>
+              <div class="viz-subtitle">Shift from passive prompting ("Asking/Chatting") to agent execution (OpenAI Report, Dec 15, 2026)</div>
+            </div>
+            <span class="viz-badge">1% → 76% in 14 Months</span>
+          </div>
+
+          <div class="timeline-chart" aria-label="Agentic token share growth from 1% to 76%">
+            <div class="t-col"><div class="t-val">1%</div><div class="t-bar" style="height: 2%;"></div></div>
+            <div class="t-col"><div class="t-val">3%</div><div class="t-bar" style="height: 4%;"></div></div>
+            <div class="t-col"><div class="t-val">4%</div><div class="t-bar" style="height: 5.5%;"></div></div>
+            <div class="t-col"><div class="t-val">14%</div><div class="t-bar" style="height: 18%;"></div></div>
+            <div class="t-col"><div class="t-val">38%</div><div class="t-bar" style="height: 50%;"></div></div>
+            <div class="t-col"><div class="t-val">49%</div><div class="t-bar" style="height: 64%;"></div></div>
+            <div class="t-col"><div class="t-val">65%</div><div class="t-bar" style="height: 85%;"></div></div>
+            <div class="t-col"><div class="t-val">76%</div><div class="t-bar peak" style="height: 100%;"></div></div>
+          </div>
+          <div class="t-labels">
+            <span>Sep 25</span><span>Nov 25</span><span>Jan 26</span><span>Mar 26</span>
+            <span>May 26</span><span>Jul 26</span><span>Sep 26</span><span>Nov 26</span>
+          </div>
+          <div class="viz-footnote">
+            Source: OpenAI Enterprise Data (Nov 2026). "Using agents" aggregates Codex, ChatGPT Work, and Dots.
+          </div>
+        </div>
+
+        <p>
+          For Wall Street giants and venture-backed SaaS firms, the productivity stories are striking: Asana coordinated four parallel Codex agents to replace a legacy testing system in two weeks instead of five years; BNY cut contract review time by 75% across 3,000+ vendor agreements; Amplitude compressed month-long product experiments into 48 hours.
+        </p>
+        <p>
+          Yet buried inside OpenAI’s charts is the economic catch: <strong>autonomous agents burn orders of magnitude more tokens than human chat</strong>. Between May and November 2026, the output-token gap between top 10% "frontier firms" and median "typical firms" widened from <strong>4.9&times; to 8.1&times;</strong>—and inside OpenAI’s own operations, token intensity jumps to <strong>59&times; in Recruiting, 88&times; in Finance, 180&times; in Support, and 259&times; in Engineering</strong>.
+        </p>
+
+        <!-- Multiplier Bars -->
+        <div class="viz-panel">
+          <div class="viz-header">
+            <div>
+              <div class="viz-title">The Cloud Token Multiplier: Output Tokens per Active User</div>
+              <div class="viz-subtitle">Relative to a typical firm in November 2026 (= 1&times;). Always-on agents multiply metered usage exponentially.</div>
+            </div>
+            <span class="viz-badge">Cost &amp; Compute Reality</span>
+          </div>
+
+          <div class="bar-group">
+            <div>
+              <div class="bar-row-label"><span>Typical Firm (Median Enterprise)</span><strong>1&times;</strong></div>
+              <div class="bar-track"><div class="bar-fill fill-muted" style="width: 1.5%;"></div></div>
+            </div>
+            <div>
+              <div class="bar-row-label"><span>Frontier Firm (Top 10% Enterprises)</span><strong>8.1&times;</strong></div>
+              <div class="bar-track"><div class="bar-fill fill-amber" style="width: 5%;"></div></div>
+            </div>
+            <div>
+              <div class="bar-row-label"><span>OpenAI Legal / Marketing / HR Teams</span><strong>68&times; – 72&times;</strong></div>
+              <div class="bar-track"><div class="bar-fill fill-purple" style="width: 28%;"></div></div>
+            </div>
+            <div>
+              <div class="bar-row-label"><span>OpenAI Customer Support Teams</span><strong>180&times;</strong></div>
+              <div class="bar-track"><div class="bar-fill fill-red" style="width: 70%;"></div></div>
+            </div>
+            <div>
+              <div class="bar-row-label"><span>OpenAI Applied Engineering</span><strong>259&times;</strong></div>
+              <div class="bar-track"><div class="bar-fill fill-red" style="width: 100%;"></div></div>
+            </div>
+          </div>
+
+          <div class="viz-footnote">
+            Source: OpenAI Enterprise Signals (Nov 2026). Even at frontier firms, persistent computer-use (15%) and plugins (23%) are still nascent—meaning token demand under cloud pricing is poised to climb even steeper in 2027.
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Google ATLAS 2.0 Cross-Reference -->
+      <section id="google-bridge">
+        <span class="sec-tag">02 // Twin December 15 Evidence</span>
+        <h2>Reading OpenAI Alongside Google’s <em>ATLAS 2.0</em> Exposes the Blind Spot</h2>
+        <p>
+          On the exact same day (December 15, 2026), Google published <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="source-link"><em>AI &amp; Economy ATLAS 2.0</em></a>, examining 60 million real-world interactions across 151 countries. Putting the two reports side-by-side exposes why OpenAI’s enterprise blueprint leaves most of the real world behind:
+        </p>
+
+        <div class="atlas-bridge">
+          <div class="atlas-bridge-head">🔗 Cross-Reference: Google ATLAS 2.0 Supports the Local Alternative</div>
+          <ul>
+            <li><strong>Most Workplace AI Is Structured &amp; Repeatable (Finding 2):</strong> Google reveals that <strong>73% of all work-related AI use</strong> concentrates in just 250 out of 2,083 O*NET tasks—such as drafting administrative/regulatory documents, creating materials, and checking safety codes (covering &ge;50% of activities in only 11% of jobs). You do not need a 259&times; frontier cloud API bill to automate predictable local tasks.</li>
+            <li><strong>The 26&times; Affordability &amp; Connectivity Wall (Findings 8–9):</strong> Globally, over 90% of AI inequality stems from access ("reach"). In low-adoption countries, 72% of residents are offline and mobile data costs 7% of monthly income. Cloud-tethered agents widen this global divide.</li>
+            <li><strong>The Civic &amp; Regulatory Privacy Trap (Finding 5):</strong> Google reports that citizens feed government/civic services (<strong>25&times; over-represented</strong>), taxes, healthcare, and legal problems into cloud servers. Meanwhile, European GDPR mandates and SME budget constraints bar public schools and <em>Mittelstand</em> agencies from giving US always-on cloud agents direct control over internal browsers and file systems.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Section 3: C.A.T.S. and D.O.G.S. -->
+      <section id="dual-engines">
+        <span class="sec-tag">03 // The Local Architecture</span>
+        <h2>Supporting the 2022–2027 Trajectory Without Cloud APIs</h2>
+        <p>
+          OpenAI traces a clean five-year arc: from 2022 chatbots to 2027 agentic enterprises. Because <strong>Project Prometheus Framework (PPF)</strong> is model-agnostic and tool-extensible, it isn't stuck in 2022 chat—it runs modern reasoning and tool-calling small models locally on standard consumer CPUs through two complementary engines:
+        </p>
+
+        <div class="arc-strip">
+          <div class="arc-node"><div class="arc-year">2022</div><div class="arc-name">Chatbots</div></div>
+          <div class="arc-node"><div class="arc-year">2024</div><div class="arc-name">Reasoning Models</div></div>
+          <div class="arc-node"><div class="arc-year">2025</div><div class="arc-name">Coding &amp; Tool Agents</div></div>
+          <div class="arc-node"><div class="arc-year">2026</div><div class="arc-name">Mainstream Agents</div></div>
+          <div class="arc-node highlight"><div class="arc-year">2027 (PPF)</div><div class="arc-name">Sovereign Local Workflows</div></div>
+        </div>
+
+        <div class="engine-grid">
+          <div class="engine-card cats">
+            <div class="engine-head">
+              <div class="engine-title">C.A.T.S.</div>
+              <span class="engine-pill">Stateful • Synchronous</span>
+            </div>
+            <div class="engine-sub">Character AI Tutor System</div>
+            <p>
+              Built for live human interaction, domain-expert tutoring, and statutory <strong>EU AI Act (Art. 4) AI Literacy</strong>. Domain experts shape specialized tutors through a 4-layer stack without GPU retraining, paired with rule-based external tool extensions (such as the <strong>PANINI</strong> language diagnostics suite or robotics control).
+            </p>
+            <ul class="engine-list">
+              <li><strong>Memory:</strong> Fixed ~3K active context + semantic Q&amp;A eviction</li>
+              <li><strong>Tooling:</strong> Rule-based &amp; app extensions steered by live tutor</li>
+              <li><strong>Role:</strong> Interactive pedagogy &amp; glass-box human training</li>
+            </ul>
+          </div>
+
+          <div class="engine-card dogs">
+            <div class="engine-head">
+              <div class="engine-title">D.O.G.S.</div>
+              <span class="engine-pill">Stateless • Asynchronous</span>
+            </div>
+            <div class="engine-sub">Deterministic Operational &amp; Generative System</div>
+            <p>
+              A <strong>headless background task engine</strong> requiring neither conversational state nor synchronous waiting. Pre-built, deterministic tools for known tasks are stored in an extensible repository; the local model inspects an incoming job, composes the right tool-chain, and delivers completed outputs via local inbox/outbox pipelines.
+            </p>
+            <ul class="engine-list">
+              <li><strong>Execution:</strong> Headless background watcher (email/folder daemon)</li>
+              <li><strong>Tooling:</strong> Pre-designed, composable, extensible local tool repository</li>
+              <li><strong>Role:</strong> Zero-token workflow &amp; document automation</li>
+            </ul>
+          </div>
+        </div>
+
+        <blockquote class="pull-quote">
+          "As long as the local model can reliably select and sequence deterministic tools, you don’t need a metered cloud API call for every operational step—the deterministic app handles the heavy lifting reliably at €0 marginal cost."
+          <cite>— Project Prometheus Design Principle</cite>
+        </blockquote>
+      </section>
+
+      <!-- Section 4: Interactive 5-Step Mapping -->
+      <section id="five-steps">
+        <span class="sec-tag">04 // Blueprint Comparison</span>
+        <h2>Mapping OpenAI’s 5 Steps for 2027 Directly to C.A.T.S. &amp; D.O.G.S.</h2>
+        <p>
+          In its conclusion, OpenAI prescribes five concrete steps to prepare organizations for 2027. Every single step can be executed <strong>100% locally, air-gapped, and subscription-free</strong> by SMEs, schools, public institutions, and low-resource regions:
+        </p>
+
+        <div class="filter-bar" role="group" aria-label="Filter 5 steps by engine">
+          <button class="filter-btn active" data-filter="all" type="button">Show All 5 Steps</button>
+          <button class="filter-btn" data-filter="dogs" type="button">D.O.G.S. Focus (Headless Ops)</button>
+          <button class="filter-btn" data-filter="cats" type="button">C.A.T.S. Focus (Tutor &amp; Literacy)</button>
+        </div>
+
+        <div class="steps-stack">
+
+          <!-- Step 1 -->
+          <div class="step-card" data-engines="dogs">
+            <div class="step-top">
+              <div class="step-label"><span class="step-num">STEP 01</span> Redesign Work Around Agents</div>
+              <div class="step-engines"><span class="eng-badge dogs">D.O.G.S.</span></div>
+            </div>
+            <div class="step-split">
+              <div class="step-cloud">
+                <div class="split-head">OpenAI Cloud Approach</div>
+                <p>Re-architect company workflows around cloud APIs (<em>ChatGPT Work</em>), routing internal documents and tasks through remote corporate servers.</p>
+              </div>
+              <div class="step-ppf">
+                <div class="split-head">PPF Local Sovereign Alternative</div>
+                <p><strong>D.O.G.S. Headless Pipelines:</strong> Separates asynchronous execution from chat entirely. Tasks enter via local inbox folders/pipelines, run deterministically on existing office CPUs, and reserve human judgment for final verification—no cloud refactoring needed.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-card" data-engines="dogs">
+            <div class="step-top">
+              <div class="step-label"><span class="step-num">STEP 02</span> Deploy Persistent, Always-On Agents</div>
+              <div class="step-engines"><span class="eng-badge dogs">D.O.G.S.</span></div>
+            </div>
+            <div class="step-split">
+              <div class="step-cloud">
+                <div class="split-head">OpenAI Cloud Approach</div>
+                <p>Deploy <em>Dots</em>—24/7 persistent cloud agents continuously connected to employee emails, analytics, and competitive feeds, driving 20&times;–259&times; token volumes.</p>
+              </div>
+              <div class="step-ppf">
+                <div class="split-head">PPF Local Sovereign Alternative</div>
+                <p><strong>Local Daemon / Email-Monitored Service:</strong> D.O.G.S. originated as an asynchronous email-monitored server and offline desktop daemon. An SME or school runs a persistent background watcher on its own local PC or intranet—monitoring queues and preparing outputs 24/7 with <strong>zero external data exposure</strong>.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="step-card" data-engines="cats dogs">
+            <div class="step-top">
+              <div class="step-label"><span class="step-num">STEP 03</span> Equip Agents With Docs &amp; Tools</div>
+              <div class="step-engines">
+                <span class="eng-badge cats">C.A.T.S.</span>
+                <span class="eng-badge dogs">D.O.G.S.</span>
+              </div>
+            </div>
+            <div class="step-split">
+              <div class="step-cloud">
+                <div class="split-head">OpenAI Cloud Approach</div>
+                <p>Connect cloud agents to proprietary corporate plugins (23% frontier adoption) and reusable skills (42% frontier adoption) inside vendor-locked platforms.</p>
+              </div>
+              <div class="step-ppf">
+                <div class="split-head">PPF Local Sovereign Alternative</div>
+                <p><strong>Pre-Built Tool Repos &amp; 4-Tier Knowledge Stack:</strong> D.O.G.S. ships with modular, combinable tools for known tasks that can be extended anytime. C.A.T.S. layers expert-curated FAQs, live local document RAG, and deterministic rule-based micro-apps (e.g., PANINI language drills) with zero vendor lock-in.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="step-card" data-engines="cats">
+            <div class="step-top">
+              <div class="step-label"><span class="step-num">STEP 04</span> Help Employees Collaborate &amp; Evaluate</div>
+              <div class="step-engines"><span class="eng-badge cats">C.A.T.S.</span></div>
+            </div>
+            <div class="step-split">
+              <div class="step-cloud">
+                <div class="split-head">OpenAI Cloud Approach</div>
+                <p>Provide staff ChatGPT Enterprise seats and internal guidelines on delegating work and spotting hallucinations in opaque black-box UIs.</p>
+              </div>
+              <div class="step-ppf">
+                <div class="split-head">PPF Local Sovereign Alternative</div>
+                <p><strong>C.A.T.S. Glass-Box AI Literacy (EU AI Act Art. 4):</strong> Trains staff, teachers, and students directly inside a transparent local workbench—exposing context budgets, retrieved sources, and tool traces so users learn <em>how</em> to delegate to and critically audit compact models.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5 -->
+          <div class="step-card" data-engines="cats dogs">
+            <div class="step-top">
+              <div class="step-label"><span class="step-num">STEP 05</span> Build Governance &amp; Security From Day One</div>
+              <div class="step-engines">
+                <span class="eng-badge cats">C.A.T.S.</span>
+                <span class="eng-badge dogs">D.O.G.S.</span>
+              </div>
+            </div>
+            <div class="step-split">
+              <div class="step-cloud">
+                <div class="split-head">OpenAI Cloud Approach</div>
+                <p>Configure cloud permission policies, monitor remote browser/computer-use actions, and enforce approval gates over external US-hosted endpoints.</p>
+              </div>
+              <div class="step-ppf">
+                <div class="split-head">PPF Local Sovereign Alternative</div>
+                <p><strong>Air-Gapped Determinism &amp; Human-in-the-Loop:</strong> Governance is physical, not merely contractual. With zero outbound network calls, strict bounded tool permissions, deterministic rule-based guards, and mandatory human approval via inbox/outbox review, GDPR and institutional privacy are guaranteed by architecture.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Section 5: Sovereign 80% Reality Check -->
+      <section id="sovereign-80">
+        <span class="sec-tag">05 // Honest Technical Boundaries</span>
+        <h2>The "Sovereign 80% Engine": Where Local Replaces Cloud—and Where It Doesn’t</h2>
+        <p>
+          Credibility matters more than hype. Neither C.A.T.S. nor D.O.G.S. claims that a 3B–8B model on an ordinary laptop can replace massive frontier clusters for every extreme problem. Instead, combining OpenAI’s enterprise telemetry with Google’s <em>ATLAS 2.0</em> task breakdown reveals a clear division of labor:
+        </p>
+
+        <div class="split-80-20">
+          <div class="scope-box cloud-edge">
+            <span class="scope-tag">Frontier Cloud Territory (~10–20%)</span>
+            <h4>Extreme Open-Ended Scale</h4>
+            <p>
+              Massive, multi-million-line legacy codebase migrations (like Asana’s 4 parallel Codex agents compressing 5 years into 2 weeks) or open-ended frontier R&amp;D requiring huge context windows and multi-GPU reasoning clusters.
+            </p>
+          </div>
+          <div class="scope-box ppf-core">
+            <span class="scope-tag">The Sovereign PPF Core (~70–80%)</span>
+            <h4>Structured SME, School &amp; Civic Workflows</h4>
+            <p>
+              Drafting administrative/regulatory documents, policy checks, domain-specific tutoring (languages, STEM, AI literacy), local file transformations, and deterministic tool-chains—where Google confirms <strong>73% of real-world work use sits</strong>. Functional parity on owned CPUs at <strong>€0 token cost</strong>.
+            </p>
+          </div>
+        </div>
+
+        <p>
+          As compact open-weight models (1B–8B) continue advancing every quarter, the functional frontier of what runs smoothly on a standard laptop expands steadily. For European SMEs, schools bound by GDPR, and low-resource regions locked out by a 26&times; connectivity gap, <strong>Project Prometheus turns the 2027 agentic shift from an unaffordable cloud subscription into sovereign public infrastructure</strong>.
+        </p>
+      </section>
+
+      <!-- Press & Sources Footer -->
+      <footer class="press-footer">
+        <h3>Sources, Verification &amp; Project Links</h3>
+        <p>
+          This analysis synthesizes two landmark empirical studies published simultaneously on December 15, 2026, connecting enterprise token telemetry with global adoption and access data.
+        </p>
+
+        <div class="source-card">
+          <strong>1. OpenAI Enterprise Report (Dec 15, 2026):</strong> <em>"AI use is accelerating. So is the gap between companies. Frontier firms preview how enterprise AI will evolve in 2027."</em> OpenAI Company Research.<br />
+          <strong>2. Google ATLAS 2.0 (Dec 15, 2026):</strong> Abi-Rafeh, R., Iscenko, Z., Manyika, J., et al. (2026). <em>Findings from Google’s AI &amp; Economy ATLAS 2.0</em>. Google AI &amp; Economy Program / DeepMind / Stanford Hoover Institution. <code>arXiv:2612.24667v1</code>.
+        </div>
+
+        <div class="cta-row">
+          <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="btn-ui btn-primary">
+            Read Google ATLAS 2.0 (arXiv) ↗
+          </a>
+          <a href="ppf-atlas2-press.html" class="btn-ui">
+            Read Companion ATLAS 2.0 Feature
+          </a>
+          <a href="PPF.html" class="btn-ui">
+            Launch PPF Interactive Deck
+          </a>
+          <button class="btn-ui" onclick="window.print()" type="button">
+            Download / Print PDF
+          </button>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    // Scroll Progress & TOC Active State
+    const progressFill = document.getElementById('progress-fill');
+    const sections = document.querySelectorAll('main section');
+    const tocLinks = document.querySelectorAll('.toc-link');
+
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min((scrollTop / docHeight) * 100, 100) : 0;
+      progressFill.style.width = pct + '%';
+
+      let currentId = '';
+      sections.forEach(sec => {
+        if (scrollTop >= sec.offsetTop - 135) {
+          currentId = sec.getAttribute('id');
+        }
+      });
+      tocLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+      });
+    }, { passive: true });
+
+    // Light / Dark Reader Toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light-mode');
+      themeToggle.textContent = isLight ? 'Dark Theme' : 'Light Reader';
+    });
+
+    // Interactive 5-Step Engine Filter
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const stepCards = document.querySelectorAll('.step-card');
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const filter = btn.getAttribute('data-filter');
+        stepCards.forEach(card => {
+          const engines = card.getAttribute('data-engines');
+          if (filter === 'all' || engines.includes(filter)) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+
+</body>
+</html>

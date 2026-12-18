@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>60 Million Prompts Later: Why Google’s ATLAS 2.0 Proves the Case for Local AI — Project Prometheus</title>
+  <meta name="description" content="Analysis of Google’s AI & Economy ATLAS 2.0 (Dec 15, 2026): how 60M interactions across 151 countries expose cloud AI exclusion, privacy exposure, and validate offline CPU-only AI." />
+
+  <!-- Fonts matching PPF.html + Inter for long-form editorial legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* Default: Project Prometheus Dark Editorial Theme (matches PPF.html) */
+      --bg: #030305;
+      --bg-elevated: #0b0c12;
+      --card: rgba(15, 17, 26, 0.85);
+      --card-solid: #11131e;
+      --text: #f8fafc;
+      --text-body: #cbd5e1;
+      --text-muted: #8b949e;
+      --border: rgba(255, 255, 255, 0.09);
+      --amber: #ff9f1c;
+      --amber-bright: #ffbf69;
+      --amber-dim: rgba(255, 159, 28, 0.14);
+      --cyan: #00f5d4;
+      --cyan-dim: rgba(0, 245, 212, 0.12);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.15);
+      --gold: #e0a96d;
+      --gold-dim: rgba(224, 169, 109, 0.14);
+      --red-alert: #f43f5e;
+      --red-dim: rgba(244, 63, 94, 0.12);
+      --grid-line: rgba(255, 255, 255, 0.025);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    body.light-mode {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --card-solid: #f1f5f9;
+      --text: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --amber: #b45309;
+      --amber-bright: #d97706;
+      --amber-dim: #fef3c7;
+      --cyan: #0f766e;
+      --cyan-dim: #f0fdfa;
+      --purple: #7e22ce;
+      --purple-dim: #faf5ff;
+      --gold: #9a6b35;
+      --gold-dim: #fef9c3;
+      --red-alert: #be123c;
+      --red-dim: #fff1f2;
+      --grid-line: rgba(15, 23, 42, 0.03);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.75;
+      font-size: 16.5px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Background Grid */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 42px 42px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .ambient-bloom {
+      position: fixed;
+      top: -20vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80vw;
+      height: 60vh;
+      background: radial-gradient(circle, rgba(255, 159, 28, 0.08) 0%, rgba(0, 245, 212, 0.04) 40%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body.light-mode .ambient-bloom { display: none; }
+
+    /* Top Reading Progress */
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 3px;
+      background: transparent;
+      z-index: 200;
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--cyan));
+      transition: width 0.08s linear;
+    }
+
+    /* Sticky Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(3, 3, 5, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+    body.light-mode .navbar { background: rgba(248, 250, 252, 0.9); }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .pulse-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ui {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ui:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-ui.btn-primary {
+      background: var(--amber);
+      color: #030305;
+      border-color: var(--amber);
+    }
+    .btn-ui.btn-primary:hover {
+      background: var(--amber-bright);
+      color: #030305;
+    }
+
+    /* Hero Masthead */
+    .hero {
+      position: relative;
+      z-index: 5;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 58px 24px 34px;
+      text-align: left;
+    }
+
+    .hero-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kicker-pill {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border: 1px solid rgba(255, 159, 28, 0.35);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 4.4vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.08rem, 1.8vw, 1.32rem);
+      line-height: 1.55;
+      color: var(--text-body);
+      max-width: 860px;
+      margin-bottom: 28px;
+      font-weight: 400;
+    }
+
+    .byline-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .byline-left strong { color: var(--text); }
+    .byline-links {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .source-link {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--cyan);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--cyan);
+      padding-bottom: 1px;
+    }
+    .source-link:hover { opacity: 0.8; }
+
+    /* Telemetry KPI Ribbon */
+    .kpi-ribbon {
+      position: relative;
+      z-index: 5;
+      max-width: 1020px;
+      margin: 0 auto 44px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--cyan);
+      border-radius: 10px;
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-card.amber { border-top-color: var(--amber); }
+    .kpi-card.purple { border-top-color: var(--purple); }
+    .kpi-card.red { border-top-color: var(--red-alert); }
+
+    .kpi-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .kpi-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+    .kpi-cite {
+      margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+    .kpi-card.amber .kpi-cite { color: var(--amber); }
+    .kpi-card.purple .kpi-cite { color: var(--purple); }
+    .kpi-card.red .kpi-cite { color: var(--red-alert); }
+
+    /* Main 2-Column Editorial Grid */
+    .layout-grid {
+      position: relative;
+      z-index: 5;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 760px);
+      justify-content: center;
+      gap: 44px;
+      align-items: start;
+    }
+
+    /* Sticky Sidebar TOC */
+    .toc-sidebar {
+      position: sticky;
+      top: 84px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .toc-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 12px;
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toc-link {
+      display: block;
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding-left: 10px;
+      border-left: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .toc-link:hover, .toc-link.active {
+      color: var(--text);
+      border-left-color: var(--cyan);
+    }
+
+    .toc-cta {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Article Body Styling */
+    .article-content section {
+      margin-bottom: 48px;
+      scroll-margin-top: 90px;
+    }
+
+    .sec-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+      font-weight: 800;
+      line-height: 1.22;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 22px 0 10px;
+    }
+
+    p {
+      margin-bottom: 16px;
+      color: var(--text-body);
+    }
+
+    p strong, li strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Editorial Pull Quote */
+    .pull-quote {
+      margin: 26px 0;
+      padding: 20px 24px;
+      background: var(--amber-dim);
+      border-left: 4px solid var(--amber);
+      border-radius: 0 10px 10px 0;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text);
+    }
+    .pull-quote cite {
+      display: block;
+      margin-top: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-style: normal;
+      color: var(--amber);
+    }
+
+    /* Interactive / Visual Data Chart Panels */
+    .viz-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin: 28px 0;
+      box-shadow: var(--shadow);
+    }
+
+    .viz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .viz-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .viz-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .viz-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 245, 212, 0.25);
+      font-weight: 700;
+    }
+
+    /* Horizontal Bar Chart */
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bar-row-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 5px;
+      color: var(--text-body);
+    }
+    .bar-row-label strong {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      background: var(--card-solid);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .fill-red { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+    .fill-amber { background: linear-gradient(90deg, #ff9f1c, #ffbf69); }
+    .fill-cyan { background: linear-gradient(90deg, #0d9488, #00f5d4); }
+    .fill-purple { background: linear-gradient(90deg, #7e22ce, #c084fc); }
+
+    .viz-footnote {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* PPF Countermeasure Box */
+    .ppf-response {
+      background: var(--cyan-dim);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      border-left: 4px solid var(--cyan);
+      border-radius: 0 10px 10px 0;
+      padding: 20px 22px;
+      margin: 22px 0;
+    }
+
+    .ppf-response-head {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ppf-response p:last-child { margin-bottom: 0; }
+
+    /* Dual Engine Showcase Cards (C.A.T.S. vs D.O.G.S.) */
+    .engine-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .engine-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .engine-card.cats { border-top: 3px solid var(--cyan); }
+    .engine-card.dogs { border-top: 3px solid var(--purple); }
+
+    .engine-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.2rem;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .engine-card.cats .engine-title { color: var(--cyan); }
+    .engine-card.dogs .engine-title { color: var(--purple); }
+
+    .engine-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .engine-card p {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .engine-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 24px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+
+    th {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 14px 16px;
+      background: var(--card-solid);
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    th.col-ppf { color: var(--cyan); }
+
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-body);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Source & Press CTA Footer */
+    .press-footer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--amber);
+      border-radius: 12px;
+      padding: 28px;
+      margin-top: 40px;
+    }
+
+    .press-footer h3 {
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
+
+    .source-card {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin: 18px 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .source-card strong { color: var(--text); }
+
+    .cta-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .layout-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+      .toc-sidebar {
+        position: static;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .kpi-ribbon {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .engine-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .bg-grid, .ambient-bloom, .navbar, .progress-track, .toc-sidebar, .cta-row { display: none !important; }
+      body { background: #fff !important; color: #000 !important; font-size: 10.5pt; }
+      .layout-grid { grid-template-columns: 1fr; padding: 0; }
+      .hero { padding: 0 0 18px; }
+      .kpi-ribbon { padding: 0; margin-bottom: 20px; }
+      .kpi-card, .viz-panel, .ppf-response, .engine-card, .table-wrap, .press-footer {
+        background: #fff !important;
+        color: #000 !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+      }
+      p, td, .kpi-desc { color: #1e293b !important; }
+      h1, h2, h3, .kpi-num { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-grid"></div>
+  <div class="ambient-bloom"></div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#" class="nav-brand">
+        <span class="pulse-dot"></span>
+        <span>PROJECT PROMETHEUS // DISPATCH</span>
+      </a>
+      <div class="nav-controls">
+        <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="btn-ui">
+          Read Google ATLAS 2.0 ↗
+        </a>
+        <button class="btn-ui" id="theme-toggle" type="button">Light Reader</button>
+        <button class="btn-ui" onclick="window.print()" type="button">Export PDF</button>
+        <a href="#join" class="btn-ui btn-primary">Explore PPF</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Masthead -->
+  <div class="hero">
+    <div class="hero-kicker">
+      <span class="kicker-pill">Data Journalism &amp; Research Note</span>
+      <span>December 16, 2026 • Analysis of arXiv:2612.24667v1</span>
+    </div>
+    <h1>60 Million Prompts Later: Why Google’s Own Data Proves Cloud AI Leaves Billions Behind—and Why Local AI Is Inevitable</h1>
+    <p class="hero-subtitle">
+      Yesterday, Google published <em>ATLAS 2.0</em>, the largest real-world study of how people use conversational AI across 151 countries. Buried inside its 60 million interactions is an accidental indictment of centralized cloud subscriptions—and empirical proof of why sovereign, offline CPU software is the missing equalizer.
+    </p>
+
+    <div class="byline-bar">
+      <div class="byline-left">
+        By <strong>Jie Fang</strong> • Researcher at University of Stuttgart (IRIS / IMS) &amp; Creator of <strong>Project Prometheus Framework</strong>
+      </div>
+      <div class="byline-links">
+        <span>Primary Paper:</span>
+        <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="source-link">Abi-Rafeh et al. (Dec 15, 2026) — arXiv:2612.24667v1</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Summary Strip -->
+  <div class="kpi-ribbon">
+    <div class="kpi-card">
+      <div class="kpi-num">60M</div>
+      <div class="kpi-desc">De-identified Gemini &amp; Search AI interactions analyzed across 151 countries</div>
+      <div class="kpi-cite">ATLAS 2.0 • Sept 2026 Sample</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-num">26&times;</div>
+      <div class="kpi-desc">Cross-country gap in weekly AI users ("reach"), vs. just 1.3&times; usage depth</div>
+      <div class="kpi-cite">Finding 8 • Access Inequality</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-num">&gt;70%</div>
+      <div class="kpi-desc">Of adult learning queries are self-directed—led by languages (17%) &amp; ESL</div>
+      <div class="kpi-cite">Finding 14 • On-Demand Tutoring</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-num">25&times;</div>
+      <div class="kpi-desc">Over-representation of taxes, social services &amp; civic queries in cloud telemetry</div>
+      <div class="kpi-cite">Finding 5 • Sovereignty Risk</div>
+    </div>
+  </div>
+
+  <!-- Main Content + Sticky TOC -->
+  <div class="layout-grid">
+
+    <aside class="toc-sidebar">
+      <div class="toc-title">On This Page</div>
+      <ul class="toc-list">
+        <li><a href="#intro" class="toc-link active">1. The Kaleidoscope Paradox</a></li>
+        <li><a href="#reach-gap" class="toc-link">2. The 26&times; Connectivity Wall</a></li>
+        <li><a href="#tutor-demand" class="toc-link">3. The World Wants a Tutor</a></li>
+        <li><a href="#sovereignty-crisis" class="toc-link">4. Taxes &amp; Health in the Cloud</a></li>
+        <li><a href="#blind-spot" class="toc-link">5. What Google Cannot Measure</a></li>
+        <li><a href="#comparison" class="toc-link">6. Cloud vs. Prometheus Matrix</a></li>
+      </ul>
+      <div class="toc-cta">
+        <strong>About PPF:</strong> An open-source, 100% offline, CPU-optimized harness aligning with <strong>EU AI Act Art. 4</strong>.
+      </div>
+    </aside>
+
+    <main class="article-content">
+
+      <!-- Section 1 -->
+      <section id="intro">
+        <span class="sec-tag">01 // The Landscape</span>
+        <h2>The Kaleidoscope Paradox of Cloud AI</h2>
+        <p>
+          On December 15, 2026, economists and researchers at Google, Google DeepMind, and Stanford University’s Hoover Institution released <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="source-link"><em>AI &amp; Economy ATLAS 2.0</em></a>—scaling their analysis fourfold to <strong>60 million de-identified interactions</strong> from the Gemini App, Google AI Mode in Search, and the Gemini API across <strong>151 countries</strong>.
+        </p>
+        <p>
+          On the surface, the headline sounds triumphant: conversational AI has crossed the 16% "early majority" threshold in nearly 100 nations, with median adult adoption hitting 43% across OECD economies.
+        </p>
+        <p>
+          Yet look beneath that surface, and Google’s own telemetry reveals an uncomfortable structural truth. Centralized, internet-dependent cloud AI is <strong>deeply unequal across borders, surprisingly shallow inside most workplaces, and quietly absorbing citizens’ most intimate civic, financial, medical, and legal problems</strong>.
+        </p>
+      </section>
+
+      <!-- Section 2 -->
+      <section id="reach-gap">
+        <span class="sec-tag">02 // The Infrastructure Barrier</span>
+        <h2>The 26&times; Reach Gap: Inequality Is a Tollbooth, Not a Lack of Curiosity</h2>
+        <p>
+          Perhaps the most revealing finding in <em>ATLAS 2.0</em> appears in Findings 8 and 9. Across the globe, the massive divide in AI usage is <strong>not</strong> caused by people in developing regions finding AI less useful. When people actually gain access to AI, weekly usage depth differs by just <strong>1.3&times;</strong> between the wealthiest and poorest quintiles of countries.
+        </p>
+        <p>
+          Instead, over <strong>90% of global disparity comes from "reach"</strong>—a staggering <strong>26-fold gap</strong> in the share of people who can log on at all. Why? Because in the bottom fifth of countries, <strong>only 28% of residents are online</strong> (compared to 92% at the top), and basic mobile data eats up <strong>7% of monthly income</strong> (versus under 0.5% in wealthy nations). Controlling for internet access immediately collapses that 26&times; disparity down to 7&times;.
+        </p>
+
+        <!-- Visual Chart 1 -->
+        <div class="viz-panel">
+          <div class="viz-header">
+            <div>
+              <div class="viz-title">Access vs. Engagement: What Actually Drives Global AI Inequality</div>
+              <div class="viz-subtitle">Top fifth vs. bottom fifth of countries by adoption (Google ATLAS 2.0, Findings 8–9)</div>
+            </div>
+            <span class="viz-badge">Empirical Telemetry</span>
+          </div>
+
+          <div class="bar-group">
+            <div>
+              <div class="bar-row-label">
+                <span>AI Reach Gap (Weekly Users per Capita)</span>
+                <strong>26.0&times; disparity</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-red" style="width: 100%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>Reach Gap After Controlling for Internet Access</span>
+                <strong>7.0&times; disparity</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-amber" style="width: 27%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>AI Depth Gap (Weekly Chats per Active Adopter)</span>
+                <strong>1.3&times; disparity</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-cyan" style="width: 8%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>Share of Population Online (Top Quintile vs. Bottom Quintile)</span>
+                <strong>92% vs. 28%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-purple" style="width: 28%;"></div></div>
+            </div>
+          </div>
+
+          <div class="viz-footnote">
+            Note: In low-adoption economies, basic mobile data costs ~7% of monthly income (&lt;0.5% in high-adoption countries), and computers are 4&times; more likely to generate work AI use than mobile phones (Finding 13).
+          </div>
+        </div>
+
+        <blockquote class="pull-quote">
+          "Once people gain access, weekly usage depth differs by just 1.3&times; across rich and poor countries. The barrier isn’t human curiosity—it is the cloud tollbooth."
+          <cite>— Synthesis of Google ATLAS 2.0 Findings 8 &amp; 9</cite>
+        </blockquote>
+
+        <div class="ppf-response">
+          <div class="ppf-response-head">⚡ How Project Prometheus Solves This</div>
+          <p>
+            Cloud hyperscalers cannot reach the 72% of offline citizens in low-adoption countries—or underfunded schools anywhere—because their architecture demands continuous broadband, mobile data budgets, and recurring per-token subscriptions. <strong>Project Prometheus Framework (PPF)</strong> flips the model: compact 1B–4B open-weight models execute <strong>100% offline on ordinary consumer CPUs</strong> (laptops, which ATLAS 2.0 confirms drive <strong>4&times; higher productive work utility</strong> than phones). Distributed via USB kits or pre-installed hardware, PPF runs perpetually with <strong>zero internet and zero token fees</strong>.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 3 -->
+      <section id="tutor-demand">
+        <span class="sec-tag">03 // Education &amp; Hyper-Local Knowledge</span>
+        <h2>The World Doesn’t Just Want a Chatbot—It Wants a Tutor</h2>
+        <p>
+          <em>ATLAS 2.0</em> shatters the assumption that AI is primarily a white-collar office assistant. <strong>Nine in ten consumer AI conversations happen outside work.</strong> Globally, <strong>learning is the second-largest category (16.9%)</strong>—nearly double all work conversations combined (9.7%).
+        </p>
+        <p>
+          Even more striking is what people are learning. Deep analysis of adult learners shows that <strong>over 70% of education queries are self-directed personal interest</strong> rather than formal schoolwork, led overwhelmingly by <strong>foreign languages (17%) and English as a Second Language (ESL)</strong>—while formal coursework is led by mathematics (24%). As Google’s researchers candidly observe in Finding 14: <em>"AI acts as an on-demand informal tutor for adults learning out of personal interest, where the alternative is often no tutor at all."</em>
+        </p>
+        <p>
+          Meanwhile, inside the workplace, generic chatbots remain <strong>"broad but shallow"</strong>: 73% of work usage clusters into just 250 generic tasks (like administrative writing), covering half of a job’s activities in only <strong>11% of occupations</strong> (Finding 2). Yet users desperately try to adapt AI to hyper-local livelihoods: rural Europeans devote <strong>2.7&times; higher work shares to farming, fishing, and forestry</strong> (Finding 12), and skilled trades like electricians and mechanics use AI to verify local safety codes (Finding 3).
+        </p>
+
+        <!-- Dual System Cards -->
+        <div class="engine-grid">
+          <div class="engine-card cats">
+            <div class="engine-title">C.A.T.S.</div>
+            <div class="engine-sub">Character AI Tutor System • Synchronous</div>
+            <p>
+              Directly serves Finding 14’s #1 self-directed demand—featuring integrated <strong>PANINI second-language acquisition drills</strong> and a no-code Character Studio so local teachers, trades, and professors can shape domain-grounded tutors without expensive GPU retraining.
+            </p>
+            <span class="engine-tag">Bounded 3K Memory • Multilingual (Gemma/Llama)</span>
+          </div>
+          <div class="engine-card dogs">
+            <div class="engine-title">D.O.G.S.</div>
+            <div class="engine-sub">Deterministic Operational System • Asynchronous</div>
+            <p>
+              Tackles the "broad-but-shallow" workplace gap (Finding 2) by executing multi-step document, regulatory, and administrative workflows locally via inbox/outbox tool-chains—keeping human oversight in control.
+            </p>
+            <span class="engine-tag">Stateless Tool-Chains • Human-in-the-Loop</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4 -->
+      <section id="sovereignty-crisis">
+        <span class="sec-tag">04 // The Silent Privacy Exposure</span>
+        <h2>Taxes, Welfare, Health &amp; Legal Problems Are Flowing Into Cloud Telemetry</h2>
+        <p>
+          One number in Finding 5 should alarm every European policymaker, school board, and municipal CIO: citizen conversations about <strong>government and civic services are 25&times; over-represented</strong> relative to baseline time spent (jumping from 20&times; just months earlier in ATLAS 1.0).
+        </p>
+        <p>
+          These queries divide across <strong>taxes and licenses, civic obligations, and social safety-net services</strong> (such as Social Security, Medicaid, and food assistance), alongside disproportionate volumes of <strong>financial, healthcare, and legal advice</strong>—mostly typed outside 9-to-5 office hours.
+        </p>
+
+        <!-- Visual Chart 2 -->
+        <div class="viz-panel">
+          <div class="viz-header">
+            <div>
+              <div class="viz-title">Inside the 90% Non-Work Share: Education &amp; High-Sensitivity Civic Tasks</div>
+              <div class="viz-subtitle">Key usage shares and over-representation metrics reported in ATLAS 2.0</div>
+            </div>
+            <span class="viz-badge">Findings 2, 4, 5 &amp; 14</span>
+          </div>
+
+          <div class="bar-group">
+            <div>
+              <div class="bar-row-label">
+                <span>Conversations Occurring Outside Work</span>
+                <strong>90.0%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-cyan" style="width: 90%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>Self-Directed Adult Learning (vs. Formal Coursework)</span>
+                <strong>&gt;70.0%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-purple" style="width: 70%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>Productive Household Tasks (up from 19.2% in April 2026)</span>
+                <strong>24.2%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-amber" style="width: 24.2%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>Learning Category (16.9%) vs. Work Category (9.7%)</span>
+                <strong>16.9% vs. 9.7%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-cyan" style="width: 16.9%;"></div></div>
+            </div>
+
+            <div>
+              <div class="bar-row-label">
+                <span>Jobs Where AI Covers &ge;50% of Work Activities (Still Shallow)</span>
+                <strong>11.0%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill fill-red" style="width: 11%;"></div></div>
+            </div>
+          </div>
+
+          <div class="viz-footnote">
+            Plus Finding 5: Government &amp; civic queries reached 25&times; their survey time-use share in September 2026 (up from 20&times; in ATLAS 1.0).
+          </div>
+        </div>
+
+        <div class="ppf-response">
+          <div class="ppf-response-head">🛡️ The European Sovereign Alternative</div>
+          <p>
+            Reflect on how those metrics were captured: citizens are feeding tax returns, health symptoms, welfare disputes, and legal documents into remote cloud servers owned by US hyperscalers. In Europe—under strict <strong>GDPR</strong> mandates and <strong>Article 4 of the EU AI Act</strong>—schools, public agencies, and citizens cannot build digital dependency on foreign cloud logging. Because PPF runs <strong>100% air-gapped on local CPUs</strong> with zero outbound packets, sensitive personal, educational, and municipal workflows never leave the user’s machine.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 5 -->
+      <section id="blind-spot">
+        <span class="sec-tag">05 // The Scientific Blind Spot</span>
+        <h2>What 60 Million Cloud Prompts Still Cannot Measure</h2>
+        <p>
+          To their credit, the authors of <em>ATLAS 2.0</em> are candid on pages 5–6 about two major limitations in their study:
+        </p>
+        <p>
+          First, the report <strong>excludes agentic tools</strong>. Second, Google admits they can only count what people ask—<strong>"not the ultimate outcome of those interactions, such as the amount of time saved or degree of quality improvement."</strong>
+        </p>
+        <p>
+          Counting cloud prompts tells us nothing about whether a student actually learned a language, whether a user developed critical thinking (rather than blind trust in hallucinations), or how much energy was burned in remote data centers per conversation.
+        </p>
+        <p>
+          Through our research framework (<strong>C.A.T.S.</strong>, <strong>D.O.G.S.</strong>, and our university cognitive testbeds), Project Prometheus treats transparency as pedagogy: by exposing bounded context windows, source provenance, and local tool traces in a "glass-box" desktop interface, users don't just consume AI—they learn <strong>how AI works</strong> while reclaiming complete sovereignty over their data and hardware.
+        </p>
+      </section>
+
+      <!-- Section 6: Matrix -->
+      <section id="comparison">
+        <span class="sec-tag">06 // Paradigm Comparison</span>
+        <h2>Centralized Cloud Telemetry vs. Project Prometheus Framework</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Cloud Hyperscaler Model <em>(ATLAS 2.0 Status Quo)</em></th>
+                <th class="col-ppf">Project Prometheus Framework (PPF)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Connectivity &amp; Reach</strong></td>
+                <td>Locked out for 72% of offline residents in low-adoption countries; requires continuous broadband.</td>
+                <td><strong>100% offline / air-gapped.</strong> Works via local installers or USB kits with zero internet needed.</td>
+              </tr>
+              <tr>
+                <td><strong>Cost to Citizens &amp; Schools</strong></td>
+                <td>Subscriptions or mobile data costing up to 7% of monthly income in developing regions.</td>
+                <td><strong>€0 token fees, €0 GPU upgrades.</strong> Runs on existing standard consumer CPU laptops.</td>
+              </tr>
+              <tr>
+                <td><strong>Civic, Health &amp; Legal Privacy</strong></td>
+                <td>Sensitive personal/tax/medical queries routed through foreign cloud servers &amp; telemetry.</td>
+                <td><strong>Zero data exfiltration.</strong> Fully compliant with GDPR and EU AI Act (Art. 4) out of the box.</td>
+              </tr>
+              <tr>
+                <td><strong>Tutoring &amp; Local Adaptation</strong></td>
+                <td>Generic, broad-but-shallow persona; static black box.</td>
+                <td><strong>C.A.T.S. Character Studio + PANINI:</strong> Expert-curated local tutors for languages, STEM, and regional trades.</td>
+              </tr>
+              <tr>
+                <td><strong>Environmental Impact</strong></td>
+                <td>High centralized data-center electricity &amp; cooling-water demand per query.</td>
+                <td><strong>Green &amp; Frugal AI:</strong> Leverages ambient, already-owned client CPUs with zero cloud grid strain.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Footer / Join -->
+      <footer class="press-footer" id="join">
+        <h3>Read the Primary Study &amp; Join the Open Commons</h3>
+        <p>
+          Google’s <em>ATLAS 2.0</em> provides the clearest empirical roadmap yet: the world wants accessible tutors and local task support, but centralized cloud economics cannot deliver them equitably or privately. Project Prometheus is building the open-source, sovereign alternative—starting with educators, researchers, and public institutions.
+        </p>
+
+        <div class="source-card">
+          <strong>Primary Reference Cited:</strong><br />
+          Abi-Rafeh, R., Codreanu, M., Pandya, S., Light, J., Rock, D., Aimard, G., Iscenko, Z., Sampathkumar, V., Ordaz Reynoso, N., Madgavkar, A., Chen, Y., Levine, J., Strand, S., Turrell, A., Curto Millet, F., &amp; Manyika, J. (2026). <em>Findings from Google’s AI &amp; Economy ATLAS 2.0</em>. Google AI &amp; Economy Program, Google DeepMind, &amp; Stanford University Hoover Institution. <code>arXiv:2612.24667v1</code> (December 15, 2026).
+        </div>
+
+        <div class="cta-row">
+          <a href="https://arxiv.org/abs/2612.24667" target="_blank" rel="noopener noreferrer" class="btn-ui btn-primary">
+            View Full Google Paper (arXiv) ↗
+          </a>
+          <a href="PPF.html" class="btn-ui">
+            Launch PPF Interactive Deck
+          </a>
+          <button class="btn-ui" onclick="window.print()" type="button">
+            Download / Print Article PDF
+          </button>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    // Scroll Progress Bar & Active TOC Highlighting
+    const progressFill = document.getElementById('progress-fill');
+    const sections = document.querySelectorAll('main section');
+    const tocLinks = document.querySelectorAll('.toc-link');
+
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min((scrollTop / docHeight) * 100, 100) : 0;
+      progressFill.style.width = pct + '%';
+
+      let currentId = '';
+      sections.forEach(sec => {
+        const top = sec.offsetTop - 130;
+        if (scrollTop >= top) {
+          currentId = sec.getAttribute('id');
+        }
+      });
+
+      tocLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + currentId);
+      });
+    }, { passive: true });
+
+    // Light / Dark Mode Toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light-mode');
+      themeToggle.textContent = isLight ? 'Dark Theme' : 'Light Reader';
+    });
+  </script>
+
+</body>
+</html>
