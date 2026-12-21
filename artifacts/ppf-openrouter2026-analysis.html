@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3.13 Quadrillion Tokens: Architectural Implications of OpenRouter’s State of AI 2026 — Project Prometheus</title>
+  <meta name="description" content="An academic analysis of OpenRouter’s State of AI 2026 (3.13Q tokens, 209B requests), examining agentic context bloat, KV prefix caching economics, model churn, and regional data residency in relation to local-first architectures." />
+  <meta name="author" content="Jie Fang" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --paper-bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-tint: #f3f1ec;
+      --ink: #1a1c20;
+      --ink-body: #2c313a;
+      --ink-muted: #5a6270;
+      --rule: #ddd8ce;
+      --rule-strong: #bdb6a8;
+      --navy: #1b365d;
+      --navy-soft: #eef2f7;
+      --teal: #1b6b63;
+      --teal-soft: #edf6f5;
+      --burgundy: #8b2635;
+      --burgundy-soft: #f9eff0;
+      --ochre: #8a5a19;
+      --ochre-soft: #faf4ea;
+      --font-size-body: 1.08rem;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Progress Bar */
+    .reading-progress {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 300;
+      background: rgba(27, 54, 93, 0.08);
+    }
+    .reading-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--navy), var(--teal));
+      transition: width 0.08s linear;
+    }
+
+    /* Masthead */
+    .masthead {
+      position: sticky; top: 0; z-index: 200;
+      background: rgba(250, 249, 246, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .masthead-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .publication-mark {
+      text-decoration: none; color: var(--navy);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .mark-emblem {
+      width: 26px; height: 26px; border: 1.5px solid var(--navy); border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 0.9rem;
+      color: var(--navy); background: var(--surface);
+    }
+    .mark-text {
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    }
+    .mark-sub {
+      font-weight: 400; color: var(--ink-muted); margin-left: 6px;
+      border-left: 1px solid var(--rule-strong); padding-left: 8px;
+    }
+
+    .masthead-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tool-btn {
+      font-family: 'Inter', sans-serif; font-size: 0.75rem; font-weight: 500;
+      color: var(--ink-body); background: var(--surface);
+      border: 1px solid var(--rule); border-radius: 4px;
+      padding: 5px 10px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.18s ease;
+    }
+    .tool-btn:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+    .tool-btn.primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+    .tool-btn.primary:hover { background: #142847; color: #ffffff; }
+
+    .font-sizer {
+      display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden;
+      background: var(--surface);
+    }
+    .font-sizer button {
+      border: none; background: transparent; color: var(--ink-body);
+      padding: 5px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .font-sizer button:first-child { border-right: 1px solid var(--rule); }
+    .font-sizer button:hover { background: var(--surface-tint); color: var(--navy); }
+
+    /* Hero Header */
+    .article-hero {
+      max-width: 840px; margin: 0 auto;
+      padding: 54px 24px 32px;
+      text-align: center;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .press-kicker {
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy);
+      margin-bottom: 18px;
+    }
+    .kicker-sep { color: var(--rule-strong); }
+    .kicker-date { color: var(--ink-muted); font-weight: 500; }
+
+    h1 {
+      font-family: 'Source Serif 4', Georgia, Cambria, serif;
+      font-size: clamp(2.05rem, 4.3vw, 3.05rem);
+      font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;
+      color: var(--ink); margin-bottom: 16px;
+    }
+
+    .subtitle {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: clamp(1.12rem, 1.9vw, 1.32rem);
+      font-style: italic; font-weight: 400; line-height: 1.48;
+      color: var(--ink-muted); max-width: 700px; margin: 0 auto 28px;
+    }
+
+    /* Authorship Block */
+    .author-masthead {
+      display: inline-flex; align-items: center; gap: 14px; text-align: left;
+      background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+      padding: 12px 18px; max-width: 100%;
+    }
+    .author-monogram {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      background: var(--navy); color: #ffffff;
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 1.1rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; letter-spacing: 0.03em;
+    }
+    .author-details { font-size: 0.84rem; line-height: 1.4; }
+    .author-name { font-weight: 700; color: var(--ink); font-size: 0.94rem; }
+    .author-affil { color: var(--ink-muted); }
+    .author-meta {
+      margin-top: 2px; font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; color: var(--teal);
+    }
+
+    /* Metrics Strip */
+    .metrics-strip {
+      max-width: 980px; margin: 30px auto 0; padding: 0 24px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    }
+    .metric-cell {
+      background: var(--surface); border: 1px solid var(--rule);
+      border-top: 2.5px solid var(--navy); padding: 16px 16px 14px; border-radius: 2px;
+    }
+    .metric-cell.warn { border-top-color: var(--burgundy); }
+    .metric-cell.sov { border-top-color: var(--teal); }
+    .metric-cell.ochre { border-top-color: var(--ochre); }
+    .metric-num {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.72rem; font-weight: 700; color: var(--ink); line-height: 1.15;
+    }
+    .metric-label { font-size: 0.78rem; color: var(--ink-muted); margin-top: 4px; line-height: 1.38; }
+    .metric-src {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem;
+      color: var(--navy); margin-top: 8px;
+    }
+    .metric-cell.warn .metric-src { color: var(--burgundy); }
+    .metric-cell.sov .metric-src { color: var(--teal); }
+    .metric-cell.ochre .metric-src { color: var(--ochre); }
+
+    /* Two-Column Editorial Layout */
+    .editorial-layout {
+      max-width: 1140px; margin: 0 auto; padding: 44px 24px 80px;
+      display: grid; grid-template-columns: 220px minmax(0, 720px);
+      justify-content: center; gap: 52px; align-items: start;
+    }
+
+    /* Sticky TOC Rail */
+    .toc-rail {
+      position: sticky; top: 82px;
+      font-size: 0.8rem; color: var(--ink-muted);
+      border-right: 1px solid var(--rule); padding-right: 18px;
+    }
+    .toc-heading {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); margin-bottom: 12px;
+    }
+    .toc-nav { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .toc-nav a {
+      text-decoration: none; color: var(--ink-muted); line-height: 1.35;
+      display: block; padding-left: 8px; border-left: 2px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .toc-nav a:hover, .toc-nav a.active {
+      color: var(--navy); border-left-color: var(--navy); font-weight: 500;
+    }
+    .rail-series {
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule);
+    }
+    .rail-series p { font-size: 0.74rem; line-height: 1.5; margin-bottom: 8px; }
+    .rail-series a {
+      color: var(--navy); text-decoration: none; border-bottom: 1px dotted var(--navy);
+    }
+
+    /* Academic Serif Body */
+    .essay-body {
+      font-family: 'Source Serif 4', Georgia, Cambria, serif;
+      font-size: var(--font-size-body);
+      line-height: 1.8;
+      color: var(--ink-body);
+    }
+
+    .essay-body section { margin-bottom: 44px; scroll-margin-top: 86px; }
+    .essay-body h2 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.58rem; font-weight: 700; line-height: 1.25;
+      color: var(--ink); margin-bottom: 14px;
+      padding-top: 14px; border-top: 1px solid var(--rule);
+    }
+    .essay-body section:first-of-type h2 { border-top: none; padding-top: 0; }
+    .essay-body h3 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.18rem; font-weight: 700; color: var(--ink); margin: 22px 0 8px;
+    }
+
+    .sec-num {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy);
+      display: block; margin-bottom: 4px;
+    }
+
+    .essay-body p { margin-bottom: 1.22em; }
+    .essay-body p.drop-cap::first-letter {
+      float: left; font-size: 3.35rem; line-height: 0.86;
+      padding: 4px 10px 0 0; font-weight: 700; color: var(--navy);
+    }
+    .essay-body strong { color: var(--ink); font-weight: 600; }
+    .essay-body em { font-style: italic; }
+
+    /* Interactive Citations */
+    .cite-ref {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72em; font-weight: 600;
+      color: var(--navy); text-decoration: none;
+      vertical-align: super; line-height: 0; padding: 0 2px;
+      border-bottom: 1px dotted transparent; transition: all 0.15s ease;
+    }
+    .cite-ref:hover { color: var(--burgundy); border-bottom-color: var(--burgundy); }
+
+    .cite-tooltip {
+      position: fixed; z-index: 500; max-width: 340px;
+      background: var(--surface); color: var(--ink-body);
+      border: 1px solid var(--navy); border-radius: 6px;
+      padding: 10px 14px; font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(26, 28, 32, 0.14);
+      pointer-events: none; opacity: 0; transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .cite-tooltip.visible { opacity: 1; transform: translateY(0); }
+    .cite-tooltip strong {
+      color: var(--navy); font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem; display: block; margin-bottom: 3px;
+    }
+
+    /* Subtle Analytical Implications Callout */
+    .implication-note {
+      margin: 22px 0; padding: 16px 20px;
+      background: var(--teal-soft);
+      border: 1px solid rgba(27, 107, 99, 0.22);
+      border-left: 3.5px solid var(--teal);
+      border-radius: 2px;
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 0.98em; line-height: 1.7;
+      color: var(--ink-body);
+    }
+    .implication-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal);
+      display: block; margin-bottom: 5px;
+    }
+
+    /* Methodological Scope / Caveat Box */
+    .scope-note {
+      margin: 20px 0 26px; padding: 14px 18px;
+      background: var(--surface-tint); border: 1px solid var(--rule);
+      border-left: 3px solid var(--navy); border-radius: 2px;
+      font-family: 'Inter', sans-serif; font-size: 0.85rem; line-height: 1.55;
+      color: var(--ink-body);
+    }
+    .scope-note strong { color: var(--navy); }
+
+    /* Academic Figures */
+    .figure-block {
+      margin: 30px 0; background: var(--surface);
+      border: 1px solid var(--rule); border-radius: 4px; padding: 20px 22px;
+      font-family: 'Inter', sans-serif;
+    }
+    .figure-kicker {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); margin-bottom: 4px;
+    }
+    .figure-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.08rem; font-weight: 700; color: var(--ink); margin-bottom: 14px;
+    }
+    .figure-caption {
+      margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule);
+      font-size: 0.76rem; color: var(--ink-muted); line-height: 1.45;
+    }
+
+    /* Table */
+    .table-scroll { overflow-x: auto; }
+    table.academic-table {
+      width: 100%; border-collapse: collapse; font-size: 0.84rem; line-height: 1.48;
+    }
+    .academic-table th {
+      text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--ink);
+      border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule-strong);
+      padding: 10px 10px; background: var(--surface-tint);
+    }
+    .academic-table td {
+      padding: 10px 10px; border-bottom: 1px solid var(--rule);
+      vertical-align: top; color: var(--ink-body);
+    }
+    .academic-table tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+    .mono-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--ink); }
+
+    /* Figure 2: KV Cache Causal Prefix Architecture */
+    .kv-diagram {
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .kv-row {
+      border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px;
+      background: var(--paper-bg);
+    }
+    .kv-row-title {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink);
+      margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
+    .kv-row-title span.tag-cost { color: var(--burgundy); }
+    .kv-row-title span.tag-hit { color: var(--teal); }
+    .kv-row-title span.tag-evict { color: var(--navy); }
+
+    .kv-strip {
+      display: flex; gap: 4px; align-items: stretch; flex-wrap: wrap;
+    }
+    .kv-block {
+      padding: 7px 10px; border-radius: 3px; font-size: 0.76rem; line-height: 1.25;
+      border: 1px solid; text-align: center; flex: 1; min-width: 120px;
+    }
+    .kv-block small { display: block; font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; margin-top: 2px; }
+    .kv-cached {
+      background: var(--teal-soft); border-color: rgba(27, 107, 99, 0.45); color: var(--teal); font-weight: 600;
+    }
+    .kv-recomp {
+      background: var(--ochre-soft); border-color: rgba(138, 90, 25, 0.45); color: var(--ochre); font-weight: 600;
+    }
+    .kv-miss {
+      background: var(--burgundy-soft); border-color: rgba(139, 38, 53, 0.45); color: var(--burgundy); font-weight: 600;
+    }
+    .kv-new {
+      background: var(--navy-soft); border-color: rgba(27, 54, 93, 0.45); color: var(--navy); font-weight: 600;
+    }
+
+    /* Figure 3: Horizontal Empirical Bars */
+    .chart-group { display: flex; flex-direction: column; gap: 11px; }
+    .chart-row { display: flex; flex-direction: column; gap: 4px; }
+    .chart-meta { display: flex; justify-content: space-between; font-size: 0.81rem; color: var(--ink-body); gap: 8px; }
+    .chart-meta strong { font-family: 'IBM Plex Mono', monospace; color: var(--ink); white-space: nowrap; }
+    .bar-track {
+      width: 100%; height: 10px; background: var(--surface-tint);
+      border-radius: 2px; overflow: hidden; border: 1px solid var(--rule);
+    }
+    .bar-fill { height: 100%; }
+    .bf-navy { background: var(--navy); }
+    .bf-teal { background: var(--teal); }
+    .bf-ochre { background: var(--ochre); }
+    .bf-burgundy { background: var(--burgundy); }
+
+    /* Pull Quote */
+    .pull-quote {
+      margin: 26px 0; padding: 16px 24px;
+      border-left: 3px solid var(--navy);
+      background: var(--surface);
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.15rem; font-style: italic; line-height: 1.5; color: var(--ink);
+    }
+    .pull-quote footer {
+      margin-top: 6px; font-family: 'Inter', sans-serif;
+      font-size: 0.76rem; font-style: normal; font-weight: 500; color: var(--ink-muted);
+    }
+
+    /* References */
+    .references-section {
+      border-top: 2px solid var(--ink); padding-top: 22px; margin-top: 42px;
+      font-family: 'Inter', sans-serif;
+    }
+    .references-section h2 {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 1.35rem;
+      border: none; padding: 0; margin-bottom: 14px; color: var(--ink);
+    }
+    .ref-list {
+      list-style: none; display: flex; flex-direction: column; gap: 11px;
+      font-size: 0.84rem; line-height: 1.55; color: var(--ink-body);
+    }
+    .ref-item {
+      padding: 8px 12px; border-left: 3px solid transparent; border-radius: 0 4px 4px 0;
+      transition: all 0.25s ease;
+    }
+    .ref-item:target, .ref-item.flash { background: var(--navy-soft); border-left-color: var(--navy); }
+    .ref-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--navy); margin-right: 6px; }
+    .ref-item a { color: var(--navy); text-decoration: none; border-bottom: 1px solid var(--rule-strong); }
+    .ref-item a:hover { border-bottom-color: var(--navy); }
+
+    /* Authorship Footer Card */
+    .press-footer-card {
+      margin-top: 38px; background: var(--surface);
+      border: 1px solid var(--rule); border-top: 3px solid var(--navy);
+      border-radius: 4px; padding: 24px 26px; font-family: 'Inter', sans-serif;
+    }
+    .pf-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start; }
+    .pf-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); margin-bottom: 6px;
+    }
+    .pf-text { font-size: 0.85rem; color: var(--ink-body); line-height: 1.55; margin-bottom: 12px; }
+    .cite-code {
+      background: var(--surface-tint); border: 1px solid var(--rule); border-radius: 4px;
+      padding: 10px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+      color: var(--ink); line-height: 1.5; margin-bottom: 10px;
+    }
+    .pf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 600;
+      background: var(--navy); color: #ffffff;
+      font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 500;
+      padding: 10px 16px; border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .site-footer {
+      border-top: 1px solid var(--rule); background: var(--surface-tint);
+      padding: 24px; text-align: center; font-size: 0.78rem; color: var(--ink-muted);
+    }
+
+    @media (max-width: 960px) {
+      .editorial-layout { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+      .toc-rail { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 18px; }
+    }
+    @media (max-width: 720px) {
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .pf-grid { grid-template-columns: 1fr; }
+      .mark-sub { display: none; }
+    }
+
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .masthead, .reading-progress, .toc-rail, .pf-links, .toast, .cite-tooltip { display: none !important; }
+      .article-hero { padding-top: 10px; }
+      .editorial-layout { grid-template-columns: 1fr; padding: 20px 0 0; }
+      .essay-body { font-size: 10.2pt; line-height: 1.5; }
+      .figure-block, .implication-note, .scope-note, .press-footer-card, .metric-cell, .pull-quote {
+        break-inside: avoid; box-shadow: none !important;
+      }
+      .site-footer { background: #fff !important; border-top: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Formal Publication Masthead -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="PPF.html" class="publication-mark">
+        <span class="mark-emblem">P</span>
+        <span class="mark-text">Project Prometheus <span class="mark-sub">Research &amp; Policy Analysis</span></span>
+      </a>
+
+      <div class="masthead-tools">
+        <div class="font-sizer" role="group" aria-label="Adjust reading text size">
+          <button type="button" id="fontDec" title="Decrease font size">A&minus;</button>
+          <button type="button" id="fontInc" title="Increase font size">A+</button>
+        </div>
+        <button type="button" class="tool-btn" id="copyCitationTop">Cite Analysis</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">Copy Link</button>
+        <button type="button" class="tool-btn primary" onclick="window.print()">Download PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Header -->
+  <div class="article-hero">
+    <div class="press-kicker">
+      <span>Empirical Systems Analysis</span>
+      <span class="kicker-sep">&bull;</span>
+      <span>Dispatch No. 2026-05</span>
+      <span class="kicker-sep">&bull;</span>
+      <span class="kicker-date">December 21, 2026 &bull; 7 min read</span>
+    </div>
+
+    <h1>3.13 Quadrillion Tokens: Architectural Implications of OpenRouter’s <em>State of AI 2026</em></h1>
+    <p class="subtitle">
+      What large-scale multi-model routing telemetry reveals about agentic context bloat, hidden KV-caching economics, model churn, and regional data residency—and how local-first harnesses address those constraints.
+    </p>
+
+    <div class="author-masthead">
+      <div class="author-monogram" aria-hidden="true">JF</div>
+      <div class="author-details">
+        <div class="author-name">Jie Fang</div>
+        <div class="author-affil">University of Stuttgart &mdash; Institute for Natural Language Processing (IMS)</div>
+        <div class="author-meta">Creator, Project Prometheus Framework (C.A.T.S. &amp; D.O.G.S.) &bull; Open Research Note</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empirical Snapshot Strip -->
+  <div class="metrics-strip" aria-label="Headline indicators from OpenRouter State of AI 2026">
+    <div class="metric-cell">
+      <div class="metric-num">3.13Q</div>
+      <div class="metric-label">Tokens routed across 209B requests (25&times; prior year’s 127T tokens)</div>
+      <div class="metric-src">OpenRouter, Dec 8, 2026 [1]</div>
+    </div>
+    <div class="metric-cell ochre">
+      <div class="metric-num">79%</div>
+      <div class="metric-label">Share of tokens driven by agentic API keys by Nov 2026 (24&times; human request length)</div>
+      <div class="metric-src">Agentic Context Bloat [1]</div>
+    </div>
+    <div class="metric-cell sov">
+      <div class="metric-num">&minus;84%</div>
+      <div class="metric-label">Drop in blended token price—driven chiefly by caching (8&times; uncached penalty), not list cuts</div>
+      <div class="metric-src">KV Cache Economics [1]</div>
+    </div>
+    <div class="metric-cell warn">
+      <div class="metric-num">4%</div>
+      <div class="metric-label">Customer routing rules pinning geographic residency, vs. 37% of large orgs requiring ZDR</div>
+      <div class="metric-src">Residency &amp; Privacy Gap [1]</div>
+    </div>
+  </div>
+
+  <!-- Two-Column Editorial Layout -->
+  <div class="editorial-layout">
+
+    <!-- Sticky TOC -->
+    <aside class="toc-rail" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul class="toc-nav">
+        <li><a href="#scope" class="active">1. Dataset Scope &amp; Caveats</a></li>
+        <li><a href="#context-affinity">2. Agent Bloat &amp; Persona Affinity</a></li>
+        <li><a href="#kv-cache">3. KV Caching: Black-Box vs. Glass-Box</a></li>
+        <li><a href="#churn-residency">4. Model Churn &amp; 4% Residency</a></li>
+        <li><a href="#conclusion">5. Balanced Synthesis</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+      <div class="rail-series">
+        <p><strong>PPF Research Series:</strong></p>
+        <p>
+          <a href="ppf-sovereign-consensus-essay.html">The Sovereign Consensus &rarr;</a><br/>
+          <a href="ppf-human-agency-essay.html">The Teacher or the Boss &rarr;</a><br/>
+          <a href="ppf-atlas2-press.html">Google ATLAS 2.0 Brief &rarr;</a><br/>
+		  <a href="ppf-openai2027-press.html">OpenAI 2027 Blueprint &rarr;</a>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Essay Body -->
+    <article class="essay-body">
+
+      <section id="scope">
+        <span class="sec-num">Section I</span>
+        <h2>Empirical Scope and Methodological Context</h2>
+        <p class="drop-cap">
+          On December 8, 2026, the multi-model inference router OpenRouter published its <em>State of AI 2026</em> report, analyzing <strong>3.13 quadrillion tokens and 209 billion API requests</strong> processed between December 2025 and November 30, 2026 <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. Total annual token throughput increased roughly 25-fold over the prior year’s 127 trillion tokens, reaching a peak weekly volume of 250 trillion tokens in late November across 131 inference providers <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+
+        <div class="scope-note">
+          <strong>Methodological Caveat:</strong> OpenRouter’s dataset captures multi-model API gateway traffic rather than direct, single-vendor enterprise contracts (such as dedicated AWS Bedrock, Azure, or ChatGPT Enterprise seats), and therefore skews toward developers, AI startups, coding agents, and open-weight routing <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. Furthermore, as a commercial routing platform (acquired by Stripe in late 2026), OpenRouter has an inherent interest in multi-provider flexibility. Even with those bounds, its 209-billion-request sample offers unusually granular visibility into how real-world inference workloads behave at scale.
+        </div>
+      </section>
+
+      <section id="context-affinity">
+        <span class="sec-num">Section II</span>
+        <h2>Agentic Context Bloat, Human Baselines, and Persona Affinity</h2>
+        <p>
+          Two empirical patterns stand out in OpenRouter’s request telemetry. First, on February 6, 2026, automated agentic API keys overtook human interactive keys in token volume, expanding from <strong>19% of tokens in December 2025 to 79% by November 2026</strong> (generating <strong>54% of total spend</strong> from only <strong>21% of requests</strong>) <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. That divergence stems from structural repetition: by October 2026, agentic keys averaged <strong>112 conversation turns</strong> (versus 6 for humans), invoked tools in <strong>80% of requests</strong> (versus 1%), and carried an average payload of <strong>86,200 tokens per request</strong>—roughly <strong>24 times</strong> the <strong>3,500-token</strong> average of human requests—largely because multi-turn agents repeatedly re-read accumulated input context (accounting for nearly 99% of agent tokens) <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+        <p>
+          Second, OpenRouter’s breakdown by application category reveals an unexpected constraint on raw model scaling. While software engineering represents <strong>46%</strong> of spend and structured data workloads represent <strong>17%</strong> (nearly 90% of which goes to classification and extraction), interactive <strong>roleplay</strong> exhibited a striking anomaly: <em>Claude Sonnet 4.5</em> retained a leading <strong>17%</strong> share of roleplay spend more than a year after release, outlasting newer and technically stronger generations <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+
+        <blockquote class="pull-quote">
+          “There are categories of work where increased intelligence is less valuable than affinity for a given model, whether that’s due to writing style or some other quirk of communication.”
+          <footer>— OpenRouter, <em>State of AI 2026</em> (December 8, 2026) [1]</footer>
+        </blockquote>
+
+        <!-- Figure 1: Table comparing Human vs Agentic profiles -->
+        <div class="figure-block">
+          <div class="figure-kicker">Table 1 &bull; Request Telemetry Comparison</div>
+          <div class="figure-title">Human Interactive Sessions vs. Agentic API Keys (OpenRouter, Oct&ndash;Nov 2026)</div>
+          <div class="table-scroll">
+            <table class="academic-table">
+              <thead>
+                <tr>
+                  <th>Measured Metric</th>
+                  <th>Human API Keys</th>
+                  <th>Agentic API Keys</th>
+                  <th>Ratio / Divergence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Average Request Payload</td>
+                  <td class="mono-num">3,500 tokens</td>
+                  <td class="mono-num">86,200 tokens</td>
+                  <td><span class="mono-num">24.6&times;</span> larger context (99% input)</td>
+                </tr>
+                <tr>
+                  <td>Turns per Conversation</td>
+                  <td class="mono-num">6 turns</td>
+                  <td class="mono-num">112 turns</td>
+                  <td><span class="mono-num">18.7&times;</span> longer session loops</td>
+                </tr>
+                <tr>
+                  <td>Tool-Calling Frequency</td>
+                  <td class="mono-num">1% of requests</td>
+                  <td class="mono-num">80% of requests</td>
+                  <td>Tool execution dominates agent traffic</td>
+                </tr>
+                <tr>
+                  <td>Share of Total Token Volume (Nov 2026)</td>
+                  <td class="mono-num">21%</td>
+                  <td class="mono-num">79%</td>
+                  <td>Generates 54% of spend from 21% of calls</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="figure-caption">
+            <strong>Source:</strong> OpenRouter, <em>State of AI 2026</em> (Dec 8, 2026) [1].
+          </div>
+        </div>
+
+        <div class="implication-note">
+          <span class="implication-label">Architectural Alignment &mdash; C.A.T.S. &amp; D.O.G.S.</span>
+          OpenRouter’s human baseline (<strong>3,500 tokens</strong>) closely mirrors the architectural bound adopted in <strong>C.A.T.S.</strong> (<em>Character AI Tutor System</em>), which caps active working memory near <strong>3,000 tokens</strong> and evicts older dialogue into local semantic retrieval rather than allowing context to balloon toward 86,200 tokens on consumer CPUs <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>. Similarly, the finding that communicative affinity outweighs raw parameter intelligence in character-driven tasks supports C.A.T.S.’s emphasis on domain-expert persona shaping over generic cloud scale. Meanwhile, separating headless, stateless task automation into <strong>D.O.G.S.</strong>—particularly for repeatable classification and extraction workloads—avoids propagating 112-turn conversational state across deterministic document pipelines.
+        </div>
+      </section>
+
+      <section id="kv-cache">
+        <span class="sec-num">Section III</span>
+        <h2>KV Caching Economics: The Vendor Black Box vs. Glass-Box AI Literacy</h2>
+        <p>
+          One of the most consequential findings in <em>State of AI 2026</em> concerns pricing mechanics. Between December 2025 and November 2026, OpenRouter’s blended paid token price fell by <strong>84%</strong>—from <strong>$0.88 down to $0.14–$0.17 per million tokens</strong>—driving a 52-fold rise in paid tokens alongside an 8.4-fold increase in spend <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. Crucially, OpenRouter reports that formal list-price reductions accounted for roughly three percentage points of that shift. Instead, the drop was overwhelmingly driven by three structural behaviors: migration toward open-weight models, heavy input-re-reading ratios, and <strong>prompt (KV) caching</strong>—where <strong>uncached input tokens cost roughly 8&times; more</strong> than cached input tokens, and <strong>output tokens cost roughly 28&times; more</strong> <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+        <p>
+          Despite representing the single largest determinant of modern inference cost and latency, key–value (KV) caching remains largely invisible to end users and students interacting with commercial cloud interfaces. In black-box API deployments, cache lifetime, prefix matching, and eviction policies are hidden on the provider’s servers. A minor prompt ordering mistake—such as inserting a dynamic timestamp or a changing retrieval snippet ahead of static instructions—silently invalidates the cached prefix and triggers an 8&times; cost and latency penalty without transparent feedback.
+        </p>
+
+        <!-- Figure 2: Causal Prefix KV Cache Diagram -->
+        <div class="figure-block">
+          <div class="figure-kicker">Figure 1 &bull; Causal Prefix Caching Mechanics</div>
+          <div class="figure-title">Black-Box Cache Misses vs. C.A.T.S. Transparent KV Prefix Management</div>
+          <div class="kv-diagram">
+            <div class="kv-row">
+              <div class="kv-row-title">
+                <span>A. Black-Box Cloud API (Unstable Prefix / Context Bloat)</span>
+                <span class="tag-cost">~8&times; Input Cost Penalty on Cache Miss</span>
+              </div>
+              <div class="kv-strip">
+                <div class="kv-block kv-miss">Dynamic Header / Timestamp<small>Invalidates prefix</small></div>
+                <div class="kv-block kv-miss">Re-Read History (~86K)<small>Full recompute</small></div>
+                <div class="kv-block kv-new">New Turn<small>Opaque vendor billing</small></div>
+              </div>
+            </div>
+
+            <div class="kv-row">
+              <div class="kv-row-title">
+                <span>B. C.A.T.S. Normal Turn (Append-Only Within ~3K Buffer)</span>
+                <span class="tag-hit">Prefix 100% KV-Cached (Constant CPU Latency)</span>
+              </div>
+              <div class="kv-strip">
+                <div class="kv-block kv-cached">Pinned Core Memory<small>System prompt intact</small></div>
+                <div class="kv-block kv-cached">Active Dialogue Buffer<small>Retained in local KV</small></div>
+                <div class="kv-block kv-new">+ New Input / Output<small>Only delta computed</small></div>
+              </div>
+            </div>
+
+            <div class="kv-row">
+              <div class="kv-row-title">
+                <span>C. C.A.T.S. Bounded Eviction Turn (&gt;3K Token Threshold)</span>
+                <span class="tag-evict">Core Memory Preserved &bull; Older Turns Distilled</span>
+              </div>
+              <div class="kv-strip">
+                <div class="kv-block kv-cached">Pinned Core Memory<small>Preserved in KV cache</small></div>
+                <div class="kv-block kv-recomp">Evicted Q&amp;A / Active Window<small>Recalculated cleanly (&le;3K)</small></div>
+                <div class="kv-block kv-new">+ New Turn<small>Bounded CPU budget</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="figure-caption">
+            <strong>Figure 1:</strong> In causal transformer inference (e.g., <em>llama.cpp</em> [4]), maintaining an immutable prefix keeps prior key–value states cached. Exposing prefix reuse, eviction boundaries, and recomputation cost directly inside the local interface makes the primary economic driver of LLM inference visible to learners.
+          </div>
+        </div>
+
+        <div class="implication-note">
+          <span class="implication-label">Pedagogical &amp; Systems Implication &mdash; Glass-Box AI Literacy</span>
+          Within <strong>C.A.T.S.</strong>, KV cache behavior is both an engineering optimization for unaccelerated CPUs and an explicit educational instrument aligned with the EU AI Act’s AI Literacy framework <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a><a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>. During standard turns inside the 3,000-token window, C.A.T.S. strictly appends only the new user prompt and generated reply to the payload, preserving the entire preceding KV cache. When dialogue length exceeds the budget, older turns are distilled and evicted into local Q&amp;A pairs and the active slice is recalculated—while keeping the foundational <strong>Core Memory</strong> system prompt pinned and intact at the head of the prefix. By exposing cache hits, token budgets, and eviction recomputation visually, learners gain practical mastery over the exact caching mechanics that govern latency, energy consumption, and cloud API bills.
+        </div>
+      </section>
+
+      <section id="churn-residency">
+        <span class="sec-num">Section IV</span>
+        <h2>Model Churn, the Open-Weight Barbell, and the 4% Residency Gap</h2>
+        <p>
+          OpenRouter’s market-structure metrics challenge the premise that organizations should standardize on a single proprietary model. Across the platform, <strong>82% of all token traffic</strong> runs on models released within the <strong>preceding 90 days</strong>, while models older than six months fall to 6% <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. High-volume accounts ($10,000+/month) invoke an average of <strong>44 distinct models</strong> side by side (up from 23 in June 2026), while median organizations run 2 to 4 models monthly <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+        <p>
+          At the same time, OpenRouter documents a pronounced “barbell” split: <strong>open-weight models grew from 31% to 78% of weekly token volume</strong> (with paid open-weight tokens expanding 123&times; versus 15&times; for closed models)—driven predominantly by high-efficiency Chinese open-weight releases—even while closed models still capture roughly <strong>75% of platform revenue</strong> <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+
+        <!-- Figure 3: Churn, Open Weights & Privacy Guardrails -->
+        <div class="figure-block">
+          <div class="figure-kicker">Figure 2 &bull; Ecosystem Churn &amp; Governance Reality</div>
+          <div class="figure-title">Model Volatility, Open-Weight Volume, and the Regional Residency Gap (Nov 2026)</div>
+          <div class="chart-group">
+            <div class="chart-row">
+              <div class="chart-meta"><span>Traffic running on models released in the last 90 days</span><strong>82%</strong></div>
+              <div class="bar-track"><div class="bar-fill bf-navy" style="width:82%;"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-meta"><span>Weekly token volume handled by open-weight models (vs. ~25% of revenue)</span><strong>78%</strong></div>
+              <div class="bar-track"><div class="bar-fill bf-teal" style="width:78%;"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-meta"><span>Large organizations enforcing spend limits (#1 guardrail)</span><strong>49%</strong></div>
+              <div class="bar-track"><div class="bar-fill bf-ochre" style="width:49%;"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-meta"><span>Large organizations requiring Zero Data Retention (ZDR)</span><strong>37%</strong></div>
+              <div class="bar-track"><div class="bar-fill bf-navy" style="width:37%;"></div></div>
+            </div>
+            <div class="chart-row">
+              <div class="chart-meta"><span>Customer routing rules pinning data residency to a geographic region</span><strong>4%</strong></div>
+              <div class="bar-track"><div class="bar-fill bf-burgundy" style="width:4%;"></div></div>
+            </div>
+          </div>
+          <div class="figure-caption">
+            <strong>Source:</strong> OpenRouter, <em>State of AI 2026</em> (Dec 8, 2026) [1]. Note that OpenRouter’s EU in-region routing requires Business/Enterprise tiers and still excludes account metadata.
+          </div>
+        </div>
+
+        <p>
+          For European institutions, the report’s guardrail statistics reveal a quiet governance gap. Nearly half of large organizations enforce <strong>spend limits (49%)</strong> to prevent runaway agent loops, and <strong>37% of large organizations</strong> require <strong>Zero Data Retention (ZDR)</strong> (representing 22% of total spend, up from 9% a year prior) <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. Yet <strong>only 4% of customer routing rules pin data processing to a specific geographic region</strong>—meaning the overwhelming majority of open-weight and developer routing flows across foreign jurisdictions without strict regional boundaries <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+
+        <div class="implication-note">
+          <span class="implication-label">Architectural Alignment &mdash; Model Agnosticism &amp; Physical Residency</span>
+          An 82% ninety-day turnover rate implies that software architectures tightly coupled to a single proprietary model depreciate rapidly. A <strong>model-agnostic harness</strong>—such as PPF built atop standardized local weight formats like GGUF and <em>llama.cpp</em> v1.0.0 <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a>—separates durable domain workflows, knowledge caches, and tools from transient model weights. Equally, for GDPR-bound schools, small enterprises, and public bodies that need open-weight flexibility without the 4% regional-pinning gap or runaway spend risks, running weights 100% locally turns ZDR and geographic residency from contractual router flags into physical guarantees.
+        </div>
+      </section>
+
+      <section id="conclusion">
+        <span class="sec-num">Section V</span>
+        <h2>Balanced Synthesis: Where Cloud Routing Ends and Local Harnesses Begin</h2>
+        <p>
+          OpenRouter’s <em>State of AI 2026</em> does not suggest that cloud APIs are obsolete. On the contrary, falling blended prices ($0.14–$0.17 per million tokens), instant access to 44+ frontier models, and elastic multi-provider routing make cloud gateways highly efficient for fast-moving software teams and massive reasoning workloads.
+        </p>
+        <p>
+          At the same time, the dataset clarifies precisely where centralized routing leaves enduring structural gaps: runaway context bloat in long agent loops (86,200 tokens), opaque KV-cache cost mechanics, constant model churn, and an unresolved tension between rising privacy demand (37% ZDR) and minimal geographic pinning (4%) <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. Local-first, model-agnostic systems such as <strong>C.A.T.S.</strong> and <strong>D.O.G.S.</strong> offer a complementary path—particularly for educational institutions, regulated public agencies, and cost-sensitive learners—where predictable CPU latency, physical data sovereignty, and transparent glass-box AI literacy matter more than elastic cloud scale.
+        </p>
+      </section>
+
+      <!-- References -->
+      <section class="references-section" id="references">
+        <h2>References</h2>
+        <ol class="ref-list">
+          <li class="ref-item" id="ref-1">
+            <span class="ref-num">[1]</span>
+            <strong>OpenRouter</strong> (Walker, P., December 8, 2026). <em>State of AI 2026: What 3.1 Quadrillion Tokens Say About How the World Used AI This Year</em>.
+            <a href="https://openrouter.ai/state-of-ai/2026" target="_blank" rel="noopener noreferrer">openrouter.ai/state-of-ai/2026 &nearr;</a>
+          </li>
+          <li class="ref-item" id="ref-2">
+            <span class="ref-num">[2]</span>
+            <strong>Xiao, G., Tian, Y., Chen, B., Han, S., &amp; Lewis, M.</strong> (2024). Efficient Streaming Language Models with Attention Sinks. <em>Proceedings of ICLR 2024</em>.
+          </li>
+          <li class="ref-item" id="ref-3">
+            <span class="ref-num">[3]</span>
+            <strong>Long, D., &amp; Magerko, B.</strong> (2020). What is AI Literacy? Competencies and Design Considerations. <em>Proceedings of ACM CHI 2020</em>, 1&ndash;16.
+          </li>
+          <li class="ref-item" id="ref-4">
+            <span class="ref-num">[4]</span>
+            <strong>Gerganov, G., &amp; ggml-org</strong> (November 13, 2026). <em>llama.cpp v1.0.0: LLM Inference in C/C++</em>. GitHub / Hugging Face (`github.com/ggml-org/llama.cpp`).
+          </li>
+          <li class="ref-item" id="ref-5">
+            <span class="ref-num">[5]</span>
+            <strong>European Parliament &amp; Council</strong> (2024). <em>Regulation (EU) 2024/1689 (Artificial Intelligence Act)</em> &mdash; Art. 3(56) &amp; Art. 4 (AI Literacy).
+          </li>
+        </ol>
+      </section>
+
+      <!-- Authorship & Citation Footer -->
+      <div class="press-footer-card">
+        <div class="pf-grid">
+          <div>
+            <div class="pf-label">About the Author</div>
+            <p class="pf-text">
+              <strong>Jie Fang</strong> is the creator of the open-source <strong>Project Prometheus Framework (PPF)</strong>—comprising <strong>C.A.T.S.</strong> and <strong>D.O.G.S.</strong>—investigating bounded-context CPU inference, transparent KV prefix caching, and sovereign AI literacy.
+            </p>
+            <div class="pf-links">
+              <a href="PPF.html" class="tool-btn">Explore PPF Framework</a>
+              <a href="https://openrouter.ai/state-of-ai/2026" target="_blank" rel="noopener noreferrer" class="tool-btn">OpenRouter Report &nearr;</a>
+              <button type="button" class="tool-btn primary" onclick="window.print()">Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="pf-label">How to Cite This Analysis</div>
+            <div class="cite-code" id="citationText">Fang, J. (2026, December 21). 3.13 Quadrillion Tokens: Architectural Implications of OpenRouter’s State of AI 2026. Project Prometheus Framework, Dispatch No. 2026-05.</div>
+            <button type="button" class="tool-btn" id="copyCitationBottom">Copy Formatted Citation</button>
+          </div>
+        </div>
+      </div>
+
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    &copy; 2026 Project Prometheus Framework (PPF) &bull; Open Research &amp; Systems Note &bull; Stuttgart, Germany
+  </footer>
+
+  <div class="cite-tooltip" id="citeTooltip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const refPreviews = {
+      "1": "OpenRouter (Dec 8, 2026): State of AI 2026 — 3.13Q tokens, 79% agentic share, 86.2K vs 3.5K tokens, 84% price drop via caching (8×/28×), 82% <90-day churn, 4% region pinning.",
+      "2": "Xiao et al. (2024): StreamingLLM (ICLR 2024) — sliding-window attention sinks vs. bounded semantic Q&A eviction.",
+      "3": "Long & Magerko (2020): 'What is AI Literacy? Competencies and Design Considerations' (ACM CHI 2020).",
+      "4": "Gerganov & ggml-org (Nov 13, 2026): llama.cpp v1.0.0 — formal C/C++ API stability, security hardening, and local CPU KV caching.",
+      "5": "European Union (2024): Regulation (EU) 2024/1689 (EU AI Act) — Art. 3(56) & Art. 4 AI Literacy obligation."
+    };
+
+    const progressBar = document.getElementById('progressBar');
+    const sections = document.querySelectorAll('article section[id]');
+    const tocLinks = document.querySelectorAll('.toc-nav a');
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = (h > 0 ? Math.min((y / h) * 100, 100) : 0) + '%';
+
+      let current = 'scope';
+      sections.forEach(sec => {
+        if (y >= sec.offsetTop - 135) current = sec.id;
+      });
+      tocLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+      });
+    }, { passive: true });
+
+    let bodyScale = 1.08;
+    const applyFont = () => {
+      document.documentElement.style.setProperty('--font-size-body', bodyScale.toFixed(2) + 'rem');
+    };
+    document.getElementById('fontInc').addEventListener('click', () => {
+      if (bodyScale < 1.32) { bodyScale += 0.07; applyFont(); }
+    });
+    document.getElementById('fontDec').addEventListener('click', () => {
+      if (bodyScale > 0.94) { bodyScale -= 0.07; applyFont(); }
+    });
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    const citationText = document.getElementById('citationText').textContent.trim();
+    const copyCitation = () => {
+      navigator.clipboard.writeText(citationText)
+        .then(() => showToast('Citation copied to clipboard.'))
+        .catch(() => showToast('Please select and copy the citation box manually.'));
+    };
+    document.getElementById('copyCitationTop').addEventListener('click', copyCitation);
+    document.getElementById('copyCitationBottom').addEventListener('click', copyCitation);
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => showToast('Article link copied.'))
+        .catch(() => showToast('Copy the URL from your browser address bar.'));
+    });
+
+    const tooltip = document.getElementById('citeTooltip');
+    document.querySelectorAll('.cite-ref').forEach(ref => {
+      ref.addEventListener('mouseenter', e => {
+        const id = ref.dataset.ref;
+        tooltip.innerHTML = `<strong>Reference [${id}]</strong>${refPreviews[id] || ''}`;
+        tooltip.classList.add('visible');
+        placeTooltip(e);
+      });
+      ref.addEventListener('mousemove', placeTooltip);
+      ref.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+      ref.addEventListener('click', () => {
+        const target = document.getElementById('ref-' + ref.dataset.ref);
+        if (target) {
+          target.classList.remove('flash');
+          void target.offsetWidth;
+          target.classList.add('flash');
+          setTimeout(() => target.classList.remove('flash'), 2000);
+        }
+      });
+    });
+
+    function placeTooltip(e) {
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+      if (left + 350 > window.innerWidth) left = e.clientX - 350;
+      if (top + 110 > window.innerHeight) top = e.clientY - 110;
+      tooltip.style.left = Math.max(10, left) + 'px';
+      tooltip.style.top = Math.max(10, top) + 'px';
+    }
+  </script>
+
+</body>
+</html>
