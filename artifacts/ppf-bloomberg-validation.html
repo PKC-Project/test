@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>From BloombergGPT to ASKB: Technical Validation of Local Retrieval-First Architectures — Project Prometheus</title>
+  <meta name="description" content="How Bloomberg’s 2023–2026 pivot from a 50B custom financial LLM to routed retrieval, citations, and deterministic tools validates the C.A.T.S. and D.O.G.S. technical architecture." />
+  <meta name="author" content="Jie Fang" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --paper-bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-tint: #f3f1ec;
+      --ink: #1a1c20;
+      --ink-body: #2c313a;
+      --ink-muted: #5a6270;
+      --rule: #ddd8ce;
+      --rule-strong: #bdb6a8;
+      --navy: #1b365d;
+      --navy-soft: #eef2f7;
+      --teal: #1b6b63;
+      --teal-soft: #edf6f5;
+      --burgundy: #8b2635;
+      --burgundy-soft: #f9eff0;
+      --ochre: #8a5a19;
+      --ochre-soft: #faf4ea;
+      --font-size-body: 1.08rem;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--paper-bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Progress Bar */
+    .reading-progress {
+      position: fixed; top: 0; left: 0; width: 100%; height: 3px; z-index: 300;
+      background: rgba(27, 54, 93, 0.08);
+    }
+    .reading-progress-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--navy), var(--teal));
+      transition: width 0.08s linear;
+    }
+
+    /* Masthead */
+    .masthead {
+      position: sticky; top: 0; z-index: 200;
+      background: rgba(250, 249, 246, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .masthead-inner {
+      max-width: 1180px; margin: 0 auto; padding: 12px 24px;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .publication-mark {
+      text-decoration: none; color: var(--navy);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .mark-emblem {
+      width: 26px; height: 26px; border: 1.5px solid var(--navy); border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: 'Source Serif 4', Georgia, serif; font-weight: 700; font-size: 0.9rem;
+      color: var(--navy); background: var(--surface);
+    }
+    .mark-text {
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    }
+    .mark-sub {
+      font-weight: 400; color: var(--ink-muted); margin-left: 6px;
+      border-left: 1px solid var(--rule-strong); padding-left: 8px;
+    }
+
+    .masthead-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .tool-btn {
+      font-family: 'Inter', sans-serif; font-size: 0.75rem; font-weight: 500;
+      color: var(--ink-body); background: var(--surface);
+      border: 1px solid var(--rule); border-radius: 4px;
+      padding: 5px 10px; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.18s ease;
+    }
+    .tool-btn:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-soft); }
+    .tool-btn.primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+    .tool-btn.primary:hover { background: #142847; color: #ffffff; }
+
+    .font-sizer {
+      display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden;
+      background: var(--surface);
+    }
+    .font-sizer button {
+      border: none; background: transparent; color: var(--ink-body);
+      padding: 5px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .font-sizer button:first-child { border-right: 1px solid var(--rule); }
+    .font-sizer button:hover { background: var(--surface-tint); color: var(--navy); }
+
+    /* Hero Header */
+    .article-hero {
+      max-width: 860px; margin: 0 auto;
+      padding: 54px 24px 32px;
+      text-align: center;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .press-kicker {
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--teal);
+      margin-bottom: 18px;
+    }
+    .kicker-sep { color: var(--rule-strong); }
+    .kicker-date { color: var(--ink-muted); font-weight: 500; }
+
+    h1 {
+      font-family: 'Source Serif 4', Georgia, Cambria, serif;
+      font-size: clamp(2.05rem, 4.3vw, 3.05rem);
+      font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;
+      color: var(--ink); margin-bottom: 16px;
+    }
+
+    .subtitle {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: clamp(1.12rem, 1.9vw, 1.32rem);
+      font-style: italic; font-weight: 400; line-height: 1.48;
+      color: var(--ink-muted); max-width: 710px; margin: 0 auto 28px;
+    }
+
+    /* Authorship Block */
+    .author-masthead {
+      display: inline-flex; align-items: center; gap: 14px; text-align: left;
+      background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+      padding: 12px 18px; max-width: 100%;
+    }
+    .author-monogram {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      background: var(--navy); color: #ffffff;
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 1.1rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; letter-spacing: 0.03em;
+    }
+    .author-details { font-size: 0.84rem; line-height: 1.4; }
+    .author-name { font-weight: 700; color: var(--ink); font-size: 0.94rem; }
+    .author-affil { color: var(--ink-muted); }
+    .author-meta {
+      margin-top: 2px; font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; color: var(--teal);
+    }
+
+    /* Metrics Strip */
+    .metrics-strip {
+      max-width: 980px; margin: 30px auto 0; padding: 0 24px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    }
+    .metric-cell {
+      background: var(--surface); border: 1px solid var(--rule);
+      border-top: 2.5px solid var(--navy); padding: 16px 16px 14px; border-radius: 2px;
+    }
+    .metric-cell.warn { border-top-color: var(--burgundy); }
+    .metric-cell.sov { border-top-color: var(--teal); }
+    .metric-cell.ochre { border-top-color: var(--ochre); }
+    .metric-num {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.7rem; font-weight: 700; color: var(--ink); line-height: 1.15;
+    }
+    .metric-label { font-size: 0.78rem; color: var(--ink-muted); margin-top: 4px; line-height: 1.38; }
+    .metric-src {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem;
+      color: var(--navy); margin-top: 8px;
+    }
+    .metric-cell.warn .metric-src { color: var(--burgundy); }
+    .metric-cell.sov .metric-src { color: var(--teal); }
+    .metric-cell.ochre .metric-src { color: var(--ochre); }
+
+    /* Layout */
+    .editorial-layout {
+      max-width: 1140px; margin: 0 auto; padding: 44px 24px 80px;
+      display: grid; grid-template-columns: 220px minmax(0, 720px);
+      justify-content: center; gap: 52px; align-items: start;
+    }
+
+    /* Sticky TOC Rail */
+    .toc-rail {
+      position: sticky; top: 82px;
+      font-size: 0.8rem; color: var(--ink-muted);
+      border-right: 1px solid var(--rule); padding-right: 18px;
+    }
+    .toc-heading {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); margin-bottom: 12px;
+    }
+    .toc-nav { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .toc-nav a {
+      text-decoration: none; color: var(--ink-muted); line-height: 1.35;
+      display: block; padding-left: 8px; border-left: 2px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .toc-nav a:hover, .toc-nav a.active {
+      color: var(--navy); border-left-color: var(--navy); font-weight: 500;
+    }
+    .rail-series {
+      margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule);
+    }
+    .rail-series p { font-size: 0.74rem; line-height: 1.5; margin-bottom: 8px; }
+    .rail-series a {
+      color: var(--navy); text-decoration: none; border-bottom: 1px dotted var(--navy);
+    }
+
+    /* Academic Serif Body */
+    .essay-body {
+      font-family: 'Source Serif 4', Georgia, Cambria, serif;
+      font-size: var(--font-size-body);
+      line-height: 1.8;
+      color: var(--ink-body);
+    }
+
+    .essay-body section { margin-bottom: 44px; scroll-margin-top: 86px; }
+    .essay-body h2 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.58rem; font-weight: 700; line-height: 1.25;
+      color: var(--ink); margin-bottom: 14px;
+      padding-top: 14px; border-top: 1px solid var(--rule);
+    }
+    .essay-body section:first-of-type h2 { border-top: none; padding-top: 0; }
+    .essay-body h3 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.18rem; font-weight: 700; color: var(--ink); margin: 22px 0 8px;
+    }
+
+    .sec-num {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy);
+      display: block; margin-bottom: 4px;
+    }
+
+    .essay-body p { margin-bottom: 1.22em; }
+    .essay-body p.drop-cap::first-letter {
+      float: left; font-size: 3.35rem; line-height: 0.86;
+      padding: 4px 10px 0 0; font-weight: 700; color: var(--navy);
+    }
+    .essay-body strong { color: var(--ink); font-weight: 600; }
+    .essay-body em { font-style: italic; }
+
+    .essay-list {
+      margin: 16px 0 22px 22px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .essay-list li { padding-left: 4px; }
+
+    /* Interactive Citations */
+    .cite-ref {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.72em; font-weight: 600;
+      color: var(--navy); text-decoration: none;
+      vertical-align: super; line-height: 0; padding: 0 2px;
+      border-bottom: 1px dotted transparent; transition: all 0.15s ease;
+    }
+    .cite-ref:hover { color: var(--burgundy); border-bottom-color: var(--burgundy); }
+
+    .cite-tooltip {
+      position: fixed; z-index: 500; max-width: 340px;
+      background: var(--surface); color: var(--ink-body);
+      border: 1px solid var(--navy); border-radius: 6px;
+      padding: 10px 14px; font-family: 'Inter', sans-serif;
+      font-size: 0.78rem; line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(26, 28, 32, 0.14);
+      pointer-events: none; opacity: 0; transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .cite-tooltip.visible { opacity: 1; transform: translateY(0); }
+    .cite-tooltip strong {
+      color: var(--navy); font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem; display: block; margin-bottom: 3px;
+    }
+
+    /* Pull Quote */
+    .pull-quote {
+      margin: 26px 0; padding: 16px 24px;
+      border-left: 3px solid var(--navy);
+      background: var(--surface);
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.15rem; font-style: italic; line-height: 1.5; color: var(--ink);
+    }
+    .pull-quote footer {
+      margin-top: 6px; font-family: 'Inter', sans-serif;
+      font-size: 0.76rem; font-style: normal; font-weight: 500; color: var(--ink-muted);
+    }
+
+    /* Boundary / Nuance Callout */
+    .scope-note {
+      margin: 22px 0; padding: 15px 19px;
+      background: var(--ochre-soft); border: 1px solid #e6d5bc;
+      border-left: 3.5px solid var(--ochre); border-radius: 2px;
+      font-family: 'Inter', sans-serif; font-size: 0.86rem; line-height: 1.58;
+      color: var(--ink-body);
+    }
+    .scope-note strong { color: var(--ochre); }
+
+    /* Analytical Validation Note */
+    .validation-note {
+      margin: 22px 0; padding: 16px 20px;
+      background: var(--teal-soft);
+      border: 1px solid rgba(27, 107, 99, 0.22);
+      border-left: 3.5px solid var(--teal);
+      border-radius: 2px;
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 0.98em; line-height: 1.7;
+      color: var(--ink-body);
+    }
+    .validation-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.69rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.06em; color: var(--teal);
+      display: block; margin-bottom: 5px;
+    }
+
+    /* Academic Figures & Tables */
+    .figure-block {
+      margin: 30px 0; background: var(--surface);
+      border: 1px solid var(--rule); border-radius: 4px; padding: 20px 22px;
+      font-family: 'Inter', sans-serif;
+    }
+    .figure-kicker {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); margin-bottom: 4px;
+    }
+    .figure-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.08rem; font-weight: 700; color: var(--ink); margin-bottom: 14px;
+    }
+    .figure-caption {
+      margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule);
+      font-size: 0.76rem; color: var(--ink-muted); line-height: 1.45;
+    }
+
+    .table-scroll { overflow-x: auto; }
+    table.academic-table {
+      width: 100%; border-collapse: collapse; font-size: 0.84rem; line-height: 1.48;
+    }
+    .academic-table th {
+      text-align: left; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--ink);
+      border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule-strong);
+      padding: 10px 10px; background: var(--surface-tint);
+    }
+    .academic-table td {
+      padding: 10px 10px; border-bottom: 1px solid var(--rule);
+      vertical-align: top; color: var(--ink-body);
+    }
+    .academic-table tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+    .mono-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--ink); }
+
+    /* Figure 1: Benchmark Bar Comparison */
+    .bench-group { display: flex; flex-direction: column; gap: 14px; }
+    .bench-item { display: flex; flex-direction: column; gap: 5px; }
+    .bench-label {
+      font-size: 0.82rem; font-weight: 600; color: var(--ink);
+      display: flex; justify-content: space-between; gap: 8px;
+    }
+    .bench-label span.sub { font-weight: 400; color: var(--ink-muted); font-size: 0.76rem; }
+    .dual-bars { display: flex; flex-direction: column; gap: 4px; }
+    .dbar-row { display: grid; grid-template-columns: 140px 1fr 48px; gap: 8px; align-items: center; font-size: 0.75rem; }
+    .dbar-name { color: var(--ink-muted); }
+    .dbar-track {
+      height: 9px; background: var(--surface-tint); border: 1px solid var(--rule);
+      border-radius: 2px; overflow: hidden;
+    }
+    .dbar-fill { height: 100%; }
+    .df-bbg { background: var(--burgundy); }
+    .df-gpt4 { background: var(--navy); }
+    .dbar-val { font-family: 'IBM Plex Mono', monospace; font-weight: 600; text-align: right; color: var(--ink); }
+
+    /* Figure 2: 3-Tier Adaptation Escalation Ladder */
+    .tier-stack { display: flex; flex-direction: column; gap: 12px; }
+    .tier-card {
+      border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px;
+      background: var(--paper-bg);
+    }
+    .tier-card.t1 { border-left: 4px solid var(--teal); background: var(--teal-soft); }
+    .tier-card.t2 { border-left: 4px solid var(--navy); background: var(--navy-soft); }
+    .tier-card.t3 { border-left: 4px solid var(--burgundy); background: var(--burgundy-soft); }
+    .tier-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .tier-title { font-weight: 700; font-size: 0.92rem; color: var(--ink); }
+    .tier-badge {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.66rem; font-weight: 600;
+      padding: 2px 7px; border-radius: 3px; text-transform: uppercase;
+      background: var(--surface); border: 1px solid var(--rule-strong);
+    }
+    .t1 .tier-badge { color: var(--teal); border-color: rgba(27, 107, 99, 0.4); }
+    .t2 .tier-badge { color: var(--navy); border-color: rgba(27, 54, 93, 0.4); }
+    .t3 .tier-badge { color: var(--burgundy); border-color: rgba(139, 38, 53, 0.4); }
+    .tier-desc { font-size: 0.83rem; color: var(--ink-body); line-height: 1.5; }
+    .tier-parallel {
+      margin-top: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--ink-muted);
+    }
+
+    /* References */
+    .references-section {
+      border-top: 2px solid var(--ink); padding-top: 22px; margin-top: 42px;
+      font-family: 'Inter', sans-serif;
+    }
+    .references-section h2 {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 1.35rem;
+      border: none; padding: 0; margin-bottom: 14px; color: var(--ink);
+    }
+    .ref-list {
+      list-style: none; display: flex; flex-direction: column; gap: 11px;
+      font-size: 0.84rem; line-height: 1.55; color: var(--ink-body);
+    }
+    .ref-item {
+      padding: 8px 12px; border-left: 3px solid transparent; border-radius: 0 4px 4px 0;
+      transition: all 0.25s ease;
+    }
+    .ref-item:target, .ref-item.flash { background: var(--navy-soft); border-left-color: var(--navy); }
+    .ref-num { font-family: 'IBM Plex Mono', monospace; font-weight: 600; color: var(--navy); margin-right: 6px; }
+    .ref-item a { color: var(--navy); text-decoration: none; border-bottom: 1px solid var(--rule-strong); }
+    .ref-item a:hover { border-bottom-color: var(--navy); }
+
+    /* Authorship Footer Card */
+    .press-footer-card {
+      margin-top: 38px; background: var(--surface);
+      border: 1px solid var(--rule); border-top: 3px solid var(--navy);
+      border-radius: 4px; padding: 24px 26px; font-family: 'Inter', sans-serif;
+    }
+    .pf-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: start; }
+    .pf-label {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); margin-bottom: 6px;
+    }
+    .pf-text { font-size: 0.85rem; color: var(--ink-body); line-height: 1.55; margin-bottom: 12px; }
+    .cite-code {
+      background: var(--surface-tint); border: 1px solid var(--rule); border-radius: 4px;
+      padding: 10px 12px; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+      color: var(--ink); line-height: 1.5; margin-bottom: 10px;
+    }
+    .pf-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; right: 24px; z-index: 600;
+      background: var(--navy); color: #ffffff;
+      font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 500;
+      padding: 10px 16px; border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: all 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .site-footer {
+      border-top: 1px solid var(--rule); background: var(--surface-tint);
+      padding: 24px; text-align: center; font-size: 0.78rem; color: var(--ink-muted);
+    }
+
+    @media (max-width: 960px) {
+      .editorial-layout { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+      .toc-rail { position: static; border-right: none; border-bottom: 1px solid var(--rule); padding: 0 0 18px; }
+    }
+    @media (max-width: 720px) {
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+      .pf-grid { grid-template-columns: 1fr; }
+      .dbar-row { grid-template-columns: 110px 1fr 42px; }
+      .mark-sub { display: none; }
+    }
+
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .masthead, .reading-progress, .toc-rail, .pf-links, .toast, .cite-tooltip { display: none !important; }
+      .article-hero { padding-top: 10px; }
+      .editorial-layout { grid-template-columns: 1fr; padding: 20px 0 0; }
+      .essay-body { font-size: 10.2pt; line-height: 1.5; }
+      .figure-block, .validation-note, .scope-note, .tier-card, .press-footer-card, .metric-cell, .pull-quote {
+        break-inside: avoid; box-shadow: none !important;
+      }
+      .site-footer { background: #fff !important; border-top: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="reading-progress" aria-hidden="true">
+    <div class="reading-progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="PPF.html" class="publication-mark">
+        <span class="mark-emblem">P</span>
+        <span class="mark-text">Project Prometheus <span class="mark-sub">Technical Validation Note</span></span>
+      </a>
+
+      <div class="masthead-tools">
+        <div class="font-sizer" role="group" aria-label="Adjust reading text size">
+          <button type="button" id="fontDec" title="Decrease font size">A&minus;</button>
+          <button type="button" id="fontInc" title="Increase font size">A+</button>
+        </div>
+        <button type="button" class="tool-btn" id="copyCitationTop">Cite Note</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">Copy Link</button>
+        <button type="button" class="tool-btn primary" onclick="window.print()">Download PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Header -->
+  <div class="article-hero">
+    <div class="press-kicker">
+      <span>Technical Validation Essay</span>
+      <span class="kicker-sep">&bull;</span>
+      <span>Dispatch No. 2026-06</span>
+      <span class="kicker-sep">&bull;</span>
+      <span class="kicker-date">December 22, 2026 &bull; 8 min read</span>
+    </div>
+
+    <h1>From BloombergGPT to ASKB: What Finance’s Most Famous AI Pivot Validates About Local Retrieval-First Design</h1>
+    <p class="subtitle">
+      Tracing Bloomberg’s 2023–2026 shift away from a custom-pretrained 50-billion-parameter domain model toward routed LLMs, live retrieval, query tools, and compact specialists—and how that architectural blueprint validates C.A.T.S. and D.O.G.S.
+    </p>
+
+    <div class="author-masthead">
+      <div class="author-monogram" aria-hidden="true">JF</div>
+      <div class="author-details">
+        <div class="author-name">Jie Fang</div>
+        <div class="author-affil">University of Stuttgart &mdash; Institute for Natural Language Processing (IMS)</div>
+        <div class="author-meta">Creator, Project Prometheus Framework (C.A.T.S. &amp; D.O.G.S.) &bull; Open Technical Monograph</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empirical Snapshot Strip -->
+  <div class="metrics-strip" aria-label="Key historical indicators from Bloomberg's 2023–2026 AI arc">
+    <div class="metric-cell warn">
+      <div class="metric-num">50.6B</div>
+      <div class="metric-label">Parameters in BloombergGPT (512 A100s, 53 days)—never shipped in any product</div>
+      <div class="metric-src">Wu et al., 2023; Barlow, 2026 [1][3]</div>
+    </div>
+    <div class="metric-cell">
+      <div class="metric-num">76.5 vs. 43.4</div>
+      <div class="metric-label">Zero/few-shot GPT-4 vs. BloombergGPT on ConvFinQA without domain training</div>
+      <div class="metric-src">Li et al., arXiv:2305.05862 [2]</div>
+    </div>
+    <div class="metric-cell ochre">
+      <div class="metric-num">82%</div>
+      <div class="metric-label">Of multi-model traffic runs on models &lt;90 days old (breaking static adapters)</div>
+      <div class="metric-src">OpenRouter, Dec 2026 [6]</div>
+    </div>
+    <div class="metric-cell sov">
+      <div class="metric-num">Tier 1 &rarr; 2</div>
+      <div class="metric-label">RAG &amp; RA-ICL + deterministic tools default; LoRA reserved for narrow specialists</div>
+      <div class="metric-src">C.A.T.S. &amp; D.O.G.S. Design [3][5][7]</div>
+    </div>
+  </div>
+
+  <!-- Two-Column Layout -->
+  <div class="editorial-layout">
+
+    <!-- Sticky TOC -->
+    <aside class="toc-rail" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul class="toc-nav">
+        <li><a href="#bloomberg-bet" class="active">1. The 2023 Pretraining Bet</a></li>
+        <li><a href="#overtaken">2. Overtaken &amp; Shelved (2023–2026)</a></li>
+        <li><a href="#five-lessons">3. Five Architectural Lessons</a></li>
+        <li><a href="#cats-dogs-validation">4. Validating C.A.T.S. &amp; D.O.G.S.</a></li>
+        <li><a href="#domain-data-nuance">5. Domain Data &amp; Scope Limits</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+      <div class="rail-series">
+        <p><strong>PPF Technical Series:</strong></p>
+        <p>
+          <a href="ppf-openrouter2026-analysis.html">OpenRouter 2026 Analysis &rarr;</a><br/>
+          <a href="ppf-sovereign-consensus-essay.html">The Sovereign Consensus &rarr;</a><br/>
+          <a href="ppf-human-agency-essay.html">The Teacher or the Boss &rarr;</a><br/>
+		  <a href="ppf-atlas2-press.html">Google ATLAS 2.0 Brief &rarr;</a><br/>
+          <a href="ppf-openai2027-press.html">OpenAI 2027 Blueprint &rarr;</a>
+        </p>
+      </div>
+    </aside>
+
+    <!-- Pure Academic Essay Body -->
+    <article class="essay-body">
+
+      <section id="bloomberg-bet">
+        <span class="sec-num">Section I</span>
+        <h2>The Case Study: Bloomberg’s 2023 Domain-Model Bet</h2>
+        <p class="drop-cap">
+          Few organizations in the world possessed stronger structural advantages for building a custom domain-specific Large Language Model (LLM) than Bloomberg L.P. When Wu et al. published <em>BloombergGPT: A Large Language Model for Finance</em> in March 2023, the company brought together top industrial NLP researchers, decades of financial archives, and a 512-GPU NVIDIA A100 (40 GB) training cluster running continuously for 53 days (roughly 1.3 million GPU-hours) <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>.
+        </p>
+        <p>
+          The resulting 50.6-billion-parameter decoder-only model was trained on a 569-billion-token slice drawn from a curated 709-billion-token corpus: 345 billion general public tokens paired with 363 billion financial tokens in <em>FinPile</em> (51.3%) <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. Notably, even within <em>FinPile</em>, roughly 298 billion tokens (82%) consisted of financially relevant web pages alongside filings, news, press releases, and roughly 5 billion tokens of internal Bloomberg records <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a>. At the time of publication, BloombergGPT outperformed comparably sized early-2023 open models on several financial benchmarks, seemingly validating the thesis that pooling proprietary domain text into bespoke pretraining yields a durable competitive moat.
+        </p>
+      </section>
+
+      <section id="overtaken">
+        <span class="sec-num">Section II</span>
+        <h2>Overtaken in Months, Shelved in Production (2023–2026)</h2>
+        <p>
+          Within months, independent empirical evaluation exposed the vulnerability of freezing domain text inside custom model weights. In an October 2023 study, Li et al. benchmarked BloombergGPT directly against generalist <strong>GPT-4</strong>—a model with zero financial fine-tuning and no access to Bloomberg’s private archives <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>. Using zero- and few-shot prompting, GPT-4 outperformed BloombergGPT across core financial reasoning tasks: <strong>76.5 vs. 43.4</strong> on ConvFinQA (conversational financial question answering), <strong>86 vs. 51</strong> (F1&times;100) on Financial PhraseBank, and <strong>88.1 vs. 75.1</strong> on FiQA sentiment <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>. Only on narrow structured prediction—such as Named Entity Recognition (NER), where zero/few-shot generalist prompts proved volatile, or commodity headline classification, where a compact fine-tuned BERT outperformed 5-shot GPT-4 (<strong>95% vs. 86% F1</strong>)—did specialized task training hold an edge <a href="#ref-2" class="cite-ref" data-ref="2">[2]</a>.
+        </p>
+
+        <!-- Figure 1: Benchmark Bars -->
+        <div class="figure-block">
+          <div class="figure-kicker">Figure 1 &bull; Independent Financial NLP Comparison</div>
+          <div class="figure-title">BloombergGPT (50.6B Domain-Pretrained) vs. Unadapted Generalist GPT-4</div>
+          <div class="bench-group">
+            <div class="bench-item">
+              <div class="bench-label"><span>ConvFinQA</span><span class="sub">Multi-turn numerical financial reasoning</span></div>
+              <div class="dual-bars">
+                <div class="dbar-row"><span class="dbar-name">BloombergGPT</span><div class="dbar-track"><div class="dbar-fill df-bbg" style="width:43.4%;"></div></div><span class="dbar-val">43.4</span></div>
+                <div class="dbar-row"><span class="dbar-name">GPT-4 (Prompted)</span><div class="dbar-track"><div class="dbar-fill df-gpt4" style="width:76.5%;"></div></div><span class="dbar-val">76.5</span></div>
+              </div>
+            </div>
+            <div class="bench-item">
+              <div class="bench-label"><span>Financial PhraseBank</span><span class="sub">Sentiment classification (F1 &times; 100)</span></div>
+              <div class="dual-bars">
+                <div class="dbar-row"><span class="dbar-name">BloombergGPT</span><div class="dbar-track"><div class="dbar-fill df-bbg" style="width:51%;"></div></div><span class="dbar-val">51.0</span></div>
+                <div class="dbar-row"><span class="dbar-name">GPT-4 (Prompted)</span><div class="dbar-track"><div class="dbar-fill df-gpt4" style="width:86%;"></div></div><span class="dbar-val">86.0</span></div>
+              </div>
+            </div>
+            <div class="bench-item">
+              <div class="bench-label"><span>FiQA Sentiment</span><span class="sub">Financial opinion analysis</span></div>
+              <div class="dual-bars">
+                <div class="dbar-row"><span class="dbar-name">BloombergGPT</span><div class="dbar-track"><div class="dbar-fill df-bbg" style="width:75.1%;"></div></div><span class="dbar-val">75.1</span></div>
+                <div class="dbar-row"><span class="dbar-name">GPT-4 (Prompted)</span><div class="dbar-track"><div class="dbar-fill df-gpt4" style="width:88.1%;"></div></div><span class="dbar-val">88.1</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="figure-caption">
+            <strong>Source:</strong> Li et al. (2023), <em>Are ChatGPT and GPT-4 General-Purpose Solvers for Financial Text Analytics?</em>, <code>arXiv:2305.05862v2</code> [2]. On rigid headline classification in the same study, a compact fine-tuned BERT outperformed 5-shot GPT-4 (95% vs. 86% F1).
+          </div>
+        </div>
+
+        <p>
+          Over the following three years, Bloomberg’s production engineering confirmed the verdict. In April 2026, Wayne Barlow, Bloomberg’s Global Head of Terminal Products, stated plainly that <em>“BloombergGPT was a research model and is actually not used at all in any of our products”</em> <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>. Instead, Bloomberg’s live conversational product, <strong>ASKB</strong> (launched in beta in February 2026 and generally available in October 2026), was architected as a routed multi-model system combining commercial LLMs, open-weight LLMs, and smaller custom single-GPU models <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>. Crucially, Bloomberg’s product disclosures confirm that client content is <strong>not used to train or fine-tune generative models</strong>; answers are grounded via multi-document retrieval ranked by recency and document type, excerpt-level source citations, and deterministic <em>Bloomberg Query Language (BQL)</em> generation for structured numerical lookups <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>. Meanwhile, Bloomberg’s eight research papers at ACL 2026 underscored where custom training actually relocated: compact, single-GPU specialists such as smaller policy guardrails matching larger counterparts on unseen policies, and software-testing-inspired complex text-to-SQL <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>.
+        </p>
+
+        <!-- Table 1: Evolution Phases -->
+        <div class="figure-block">
+          <div class="figure-kicker">Table 1 &bull; Architectural Trajectory</div>
+          <div class="figure-title">Bloomberg’s Empirical Evolution from Monolithic Pretraining to Routed Retrieval (2023–2026)</div>
+          <div class="table-scroll">
+            <table class="academic-table">
+              <thead>
+                <tr>
+                  <th style="width:24%;">Phase</th>
+                  <th style="width:36%;">Architectural Strategy</th>
+                  <th style="width:40%;">Outcome &amp; Empirical Evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Custom Pretraining</strong><br/><span style="font-size:0.75rem;color:var(--ink-muted);">March 2023 [1]</span></td>
+                  <td>50.6B decoder-only LLM trained on 512 A100s (53 days) over <em>FinPile</em> + public text.</td>
+                  <td>Never released publicly; quickly outdated as generalist reasoning advanced and inference costs fell ~10&times;+ annually [4].</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Generalist Benchmark</strong><br/><span style="font-size:0.75rem;color:var(--ink-muted);">May/Oct 2023 [2]</span></td>
+                  <td>Unadapted GPT-4 evaluated with zero/few-shot prompting on financial datasets.</td>
+                  <td>Outperformed BloombergGPT on financial reasoning and sentiment; narrow classification favored small fine-tuned models.</td>
+                </tr>
+                <tr>
+                  <td><strong>3. ASKB &amp; ACL Specialists</strong><br/><span style="font-size:0.75rem;color:var(--ink-muted);">2025–2026 [3]</span></td>
+                  <td>Routed commercial + open-weight LLMs + live permissioned RAG + <code>BQL</code> queries + small single-GPU guardrails/SQL.</td>
+                  <td>50B BloombergGPT unused in any product. Client files and chats attach via live retrieval with excerpt-level citations.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="five-lessons">
+        <span class="sec-num">Section III</span>
+        <h2>Five Technical Lessons Supported by Literature</h2>
+        <p>
+          Synthesizing Bloomberg’s three-year pivot with peer-reviewed NLP research and 2026 routing telemetry yields five concrete engineering principles:
+        </p>
+
+        <ul class="essay-list">
+          <li>
+            <strong>1. Monolithic Domain Pretraining Freezes a Moving Target:</strong>
+            Training a bespoke multi-billion-parameter model locks in a single snapshot of general reasoning while inference costs for constant capability decline rapidly (roughly 10&times; per year in early industry estimates, and 9&times;–900&times; across benchmarks in 2024–2025) <a href="#ref-4" class="cite-ref" data-ref="4">[4]</a>. By the time a custom model finishes validation, off-the-shelf models often surpass it.
+          </li>
+          <li>
+            <strong>2. Factual Domain Knowledge Belongs in Retrieval (RAG) and In-Context Learning:</strong>
+            Controlled studies by Ovadia et al. (EMNLP 2024) comparing unsupervised fine-tuning against Retrieval-Augmented Generation (RAG) demonstrated that <strong>RAG consistently outperforms fine-tuning</strong> when injecting both existing and newly emerging factual knowledge <a href="#ref-5" class="cite-ref" data-ref="5">[5]</a>. Keeping documents in a live retrieval layer preserves updatability, access permissions, and verbatim citations—requirements impossible to satisfy inside opaque neural weights.
+          </li>
+          <li>
+            <strong>3. Model Churn Penalizes Base-Model-Coupled Adapters:</strong>
+            OpenRouter’s December 2026 analysis of 3.13 quadrillion routed tokens shows that <strong>82% of traffic runs on models released within the prior 90 days</strong> <a href="#ref-6" class="cite-ref" data-ref="6">[6]</a>. Because weight adapters such as Low-Rank Adaptation (LoRA) are bound to a specific base checkpoint and tokenizer, every model upgrade invalidates coupled adapters—whereas curated retrieval indices, verified Q&amp;A demonstrations, and external tools transfer seamlessly.
+          </li>
+          <li>
+            <strong>4. Deterministic Queries Beat Parametric Recall for Structured Truth:</strong>
+            Just as ASKB translates natural language into verifiable <code>BQL</code> queries rather than asking an LLM to recite balance-sheet figures from memory <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>, deterministic code execution and rule-based software modules eliminate arithmetic and structural hallucinations.
+          </li>
+          <li>
+            <strong>5. Reserve Custom Training for Compact Single-Device Specialists:</strong>
+            As David Rosenberg noted regarding Bloomberg’s shift away from multi-GPU 50B serving <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>, custom training remains valuable strictly for small, narrow, single-device tasks—such as classification, policy guardrails, or rigid schema translation—where off-the-shelf prompting hits a measurable ceiling.
+          </li>
+        </ul>
+      </section>
+
+      <section id="cats-dogs-validation">
+        <span class="sec-num">Section IV</span>
+        <h2>Validating the Design of C.A.T.S. and D.O.G.S.</h2>
+        <p>
+          These lessons provide direct architectural validation for the design choices behind <strong>Project Prometheus Framework (PPF)</strong>—specifically its paired local-first engines, <strong>C.A.T.S.</strong> (<em>Character AI Tutor System</em>, stateful synchronous) and <strong>D.O.G.S.</strong> (<em>Deterministic Operational &amp; Generative System</em>, stateless asynchronous).
+        </p>
+
+        <div class="scope-note">
+          <strong>Important Scope Distinction:</strong> Comparing with Bloomberg’s trajectory is strictly an <strong>architectural pattern validation—not a claim of equal data-scale performance</strong>. Bloomberg invests extensively in licensing, entity-linking, and benchmarking hundreds of millions of financial records across enterprise clusters <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>. PPF converges on the same structural separation that structural blueprint into a transparent, air-gapped <em>“glass-box”</em> toolkit runnable on commodity CPUs, allowing ordinary schools, hospitals, public agencies, and SMEs to supply and govern their own local domain data.
+        </div>
+
+        <p>
+          Because compact open-weight models (1B–8B parameters) running on consumer CPUs are inherently less reliable in raw parametric memory than large cloud clusters, PPF echoes Bloomberg’s structural safeguards through a deliberate <strong>three-tier adaptation hierarchy</strong>:
+        </p>
+
+        <!-- Figure 2: 3-Tier Adaptation Hierarchy -->
+        <div class="figure-block">
+          <div class="figure-kicker">Figure 2 &bull; Domain Adaptation Hierarchy</div>
+          <div class="figure-title">Why C.A.T.S. &amp; D.O.G.S. Prioritize RA-ICL, RAG, and Deterministic Tools Before LoRA</div>
+          <div class="tier-stack">
+            <div class="tier-card t1">
+              <div class="tier-top">
+                <span class="tier-title">Tier 1 (Default Layer): RAG + Retrieval-Augmented ICL + Deterministic Tools</span>
+                <span class="tier-badge">Default for Schools, Hospitals &amp; SMEs</span>
+              </div>
+              <div class="tier-desc">
+                Domain knowledge resides entirely outside model weights. <strong>C.A.T.S.</strong> combines pinned persona framing, curated expert Q&amp;A demonstrations (<strong>RA-ICL</strong>), dynamic local document retrieval, and rule-based micro-apps (e.g., linguistic diagnostics) inside a bounded ~3,000-token KV-cached buffer. <strong>D.O.G.S.</strong> pairs a headless local model with modular, deterministic tool-chains via inbox/outbox pipelines. Updates take seconds, GDPR deletion is trivial, and assets transfer across every new GGUF model release.
+              </div>
+              <div class="tier-parallel">Architectural Parallel: Bloomberg ASKB live retrieval, source citations &amp; BQL query delegation [3][5].</div>
+            </div>
+
+            <div class="tier-card t2">
+              <div class="tier-top">
+                <span class="tier-title">Tier 2 (Optional Escalation): Hot-Swappable LoRA Adapters on Frozen Base Models</span>
+                <span class="tier-badge">Supported via llama.cpp When Needed</span>
+              </div>
+              <div class="tier-desc">
+                Where an institution encounters a stable, narrow task that resists prompting and retrieval (such as strict regulatory schema formatting, domain classification, or local policy guardrails), PPF supports attaching lightweight <strong>LoRA</strong> adapters dynamically over frozen GGUF weights <a href="#ref-7" class="cite-ref" data-ref="7">[7]</a>—without turning adapter training into a prerequisite for everyday adoption.
+              </div>
+              <div class="tier-parallel">Architectural Parallel: Bloomberg ACL 2026 single-GPU policy guardrails &amp; BERT/text-to-SQL specialists [2][3].</div>
+            </div>
+
+            <div class="tier-card t3">
+              <div class="tier-top">
+                <span class="tier-title">Tier 3 (Deliberately Avoided): Bespoke Domain Pretraining from Scratch</span>
+                <span class="tier-badge">Unviable for Institutional Text</span>
+              </div>
+              <div class="tier-desc">
+                Training a custom multi-billion-parameter domain text LLM freezes static knowledge, blocks granular record deletion, requires specialized GPU clusters, and depreciates under 90-day base-model turnover <a href="#ref-6" class="cite-ref" data-ref="6">[6]</a>.
+              </div>
+              <div class="tier-parallel">Historical Lesson: The shelved 50.6B BloombergGPT research model [1][3].</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="validation-note">
+          <span class="validation-label">Why RA-ICL Precedes LoRA in Institutional Settings</span>
+          For a school, clinic, or small enterprise, fine-tuning via LoRA is neither off-the-shelf nor maintenance-free: clinical guidelines, curricula, and municipal regulations evolve continuously, and GDPR mandates clear provenance and erasability <a href="#ref-8" class="cite-ref" data-ref="8">[8]</a>. By anchoring <strong>C.A.T.S.</strong> and <strong>D.O.G.S.</strong> in <strong>RAG, RA-ICL (retrieving verified few-shot examples alongside factual chunks), and deterministic local tools</strong>, an institution separates volatile factual records from transient open-weight engines—upgrading to stronger compact models simply by swapping a local weight file while retaining full glass-box traceability over which local document or tool produced an output.
+        </div>
+      </section>
+
+      <section id="domain-data-nuance">
+        <span class="sec-num">Section V</span>
+        <h2>Nuance for European Domain-Data Initiatives and Remaining Challenges</h2>
+        <p>
+          An objective reading of the Bloomberg lesson also clarifies an active policy debate in Europe. Where initiatives seek to pool <strong>non-web physical, industrial, or clinical modalities</strong>—such as manufacturing sensor telemetry, robotics physics, or 3D diagnostic imaging—domain-specific model training genuinely addresses data absent from public web corpora. By contrast, pooling corporate PDFs, legal manuals, or administrative text archives in hopes of pretraining a monolithic regional text LLM risks repeating the exact trajectory that forced Bloomberg onto ASKB’s routed retrieval stack <a href="#ref-1" class="cite-ref" data-ref="1">[1]</a><a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>.
+        </p>
+        <p>
+          At the same time, handing a glass-box retrieval and tool harness to non-specialist institutions leaves two real engineering responsibilities highlighted by Bloomberg’s CTO Shawn Edwards: <strong>source curation and domain evaluation</strong> <a href="#ref-3" class="cite-ref" data-ref="3">[3]</a>. If an organization feeds contradictory or poorly parsed files into local RAG, a compact CPU model will faithfully cite flawed context; and without domain-expert evaluation sets, subtle reasoning failures on multi-document queries remain difficult to catch. That observation corroborates our ongoing empirical work—treating human-curated Q&amp;A verification, glass-box source inspection, and domain-specific benchmarking as co-equal pillars alongside model-agnostic inference.
+        </p>
+
+        <blockquote class="pull-quote">
+          “The durable asset is rarely the frozen text weights themselves; it is the curated knowledge layer, the deterministic tools, the evaluation rigor, and the human workflow built around swappable models.”
+        </blockquote>
+      </section>
+
+      <!-- References -->
+      <section class="references-section" id="references">
+        <h2>References</h2>
+        <ol class="ref-list">
+          <li class="ref-item" id="ref-1">
+            <span class="ref-num">[1]</span>
+            <strong>Wu, S., İrsoy, O., Lu, S., Dabravolski, V., Dredze, M., Gehrmann, S., Kambadur, P., Rosenberg, D., &amp; Mann, G.</strong> (2023). BloombergGPT: A Large Language Model for Finance. <a href="https://arxiv.org/abs/2303.17564" target="_blank" rel="noopener noreferrer">arXiv:2303.17564</a>.
+          </li>
+          <li class="ref-item" id="ref-2">
+            <span class="ref-num">[2]</span>
+            <strong>Li, X., Chan, S., Zhu, X., Pei, Y., Ma, Z., Liu, X., &amp; Shah, S.</strong> (2023). Are ChatGPT and GPT-4 General-Purpose Solvers for Financial Text Analytics? A Study on Several Typical Tasks. <a href="https://arxiv.org/abs/2305.05862" target="_blank" rel="noopener noreferrer">arXiv:2305.05862v2</a>.
+          </li>
+          <li class="ref-item" id="ref-3">
+            <span class="ref-num">[3]</span>
+            <strong>Bloomberg L.P. &amp; Executive Statements</strong> (2023–2026). Barlow, W. interview in <em>A-Team Insight</em> (Apr 28, 2026) &amp; <em>Hedge Fund Alpha</em> (Oct 6, 2026); Edwards, S. interview in <em>Fortune</em> (2026) on ASKB (GA Oct 15, 2026); Rosenberg, D. on <em>TWIML AI Podcast</em> (2023); and Bloomberg ACL 2026 Research Release (July 2, 2026).
+          </li>
+          <li class="ref-item" id="ref-4">
+            <span class="ref-num">[4]</span>
+            <strong>Appenzeller, G.</strong> (Nov 2024). Welcome to LLMflation: LLM Inference Cost is Going Down Fast. <em>a16z</em>; and <strong>Epoch AI</strong> (Mar 2025). <em>Trends in LLM Inference Price Performance</em>.
+          </li>
+          <li class="ref-item" id="ref-5">
+            <span class="ref-num">[5]</span>
+            <strong>Ovadia, O., Brief, M., Mishaeli, M., &amp; Elisha, O.</strong> (2024). Fine-Tuning or Retrieval? Comparing Knowledge Injection in LLMs. <em>Proceedings of EMNLP 2024</em> (<a href="https://arxiv.org/abs/2312.05934" target="_blank" rel="noopener noreferrer">arXiv:2312.05934</a>).
+          </li>
+          <li class="ref-item" id="ref-6">
+            <span class="ref-num">[6]</span>
+            <strong>OpenRouter</strong> (Walker, P., Dec 8, 2026). <em>State of AI 2026: What 3.1 Quadrillion Tokens Say About How the World Used AI This Year</em>. <a href="https://openrouter.ai/state-of-ai/2026" target="_blank" rel="noopener noreferrer">openrouter.ai/state-of-ai/2026 &nearr;</a>
+          </li>
+          <li class="ref-item" id="ref-7">
+            <span class="ref-num">[7]</span>
+            <strong>Gerganov, G., &amp; ggml-org</strong> (Nov 13, 2026). <em>llama.cpp v1.0.0: LLM Inference in C/C++</em> (GGUF quantized weights &amp; dynamic LoRA adapter loading). GitHub / Hugging Face.
+          </li>
+          <li class="ref-item" id="ref-8">
+            <span class="ref-num">[8]</span>
+            <strong>European Parliament &amp; Council</strong> (2024). <em>Regulation (EU) 2024/1689 (Artificial Intelligence Act)</em>, Art. 4 (AI Literacy), alongside GDPR data-minimization and erasure principles.
+          </li>
+        </ol>
+      </section>
+
+      <!-- Authorship Footer Card -->
+      <div class="press-footer-card">
+        <div class="pf-grid">
+          <div>
+            <div class="pf-label">About the Author</div>
+            <p class="pf-text">
+              <strong>Jie Fang</strong> is the creator of the open-source <strong>Project Prometheus Framework (PPF)</strong>—comprising <strong>C.A.T.S.</strong> and <strong>D.O.G.S.</strong>—focused on CPU-optimized retrieval-first architectures, deterministic tooling, and sovereign AI literacy.
+            </p>
+            <div class="pf-links">
+              <a href="PPF.html" class="tool-btn">Explore PPF Framework</a>
+              <a href="https://arxiv.org/abs/2303.17564" target="_blank" rel="noopener noreferrer" class="tool-btn">BloombergGPT Paper &nearr;</a>
+              <a href="https://arxiv.org/abs/2305.05862" target="_blank" rel="noopener noreferrer" class="tool-btn">GPT-4 Eval Paper &nearr;</a>
+              <button type="button" class="tool-btn primary" onclick="window.print()">Print / Save PDF</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="pf-label">How to Cite This Validation Note</div>
+            <div class="cite-code" id="citationText">Fang, J. (2026, December 22). From BloombergGPT to ASKB: What Finance’s Most Famous AI Pivot Validates About Local Retrieval-First Design. Project Prometheus Framework, Dispatch No. 2026-06.</div>
+            <button type="button" class="tool-btn" id="copyCitationBottom">Copy Formatted Citation</button>
+          </div>
+        </div>
+      </div>
+
+    </article>
+  </div>
+
+  <footer class="site-footer">
+    &copy; 2026 Project Prometheus Framework (PPF) &bull; Technical Validation &amp; Research Series &bull; Stuttgart, Germany
+  </footer>
+
+  <div class="cite-tooltip" id="citeTooltip" role="tooltip"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const refPreviews = {
+      "1": "Wu et al. (2023): BloombergGPT (50.6B params, 512 A100s, 53 days, FinPile + public corpus), arXiv:2303.17564.",
+      "2": "Li et al. (2023): GPT-4 vs. BloombergGPT on ConvFinQA (76.5 vs. 43.4), PhraseBank (86 vs. 51), FiQA (88.1 vs. 75.1), arXiv:2305.05862v2.",
+      "3": "Bloomberg (2023–2026): Barlow (Apr/Oct 2026) confirming BloombergGPT unused in products & ASKB routed RAG + BQL; Edwards (2026) on data/benchmarks; ACL 2026 (8 papers).",
+      "4": "Appenzeller / a16z (Nov 2024) '~10×/yr LLMflation'; Epoch AI (Mar 2025) 9×–900×/yr inference price declines.",
+      "5": "Ovadia et al. (EMNLP 2024): RAG consistently outperforms unsupervised fine-tuning for factual knowledge injection, arXiv:2312.05934.",
+      "6": "OpenRouter (Dec 8, 2026): State of AI 2026 — 82% of routed traffic runs on models <90 days old.",
+      "7": "Gerganov & ggml-org (Nov 13, 2026): llama.cpp v1.0.0 local CPU inference with swappable GGUF models & optional LoRA adapters.",
+      "8": "European Union (2024): Regulation (EU) 2024/1689 (EU AI Act Art. 4) & GDPR compliance principles."
+    };
+
+    const progressBar = document.getElementById('progressBar');
+    const sections = document.querySelectorAll('article section[id]');
+    const tocLinks = document.querySelectorAll('.toc-nav a');
+
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = (h > 0 ? Math.min((y / h) * 100, 100) : 0) + '%';
+
+      let current = 'bloomberg-bet';
+      sections.forEach(sec => {
+        if (y >= sec.offsetTop - 135) current = sec.id;
+      });
+      tocLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + current);
+      });
+    }, { passive: true });
+
+    let bodyScale = 1.08;
+    const applyFont = () => {
+      document.documentElement.style.setProperty('--font-size-body', bodyScale.toFixed(2) + 'rem');
+    };
+    document.getElementById('fontInc').addEventListener('click', () => {
+      if (bodyScale < 1.32) { bodyScale += 0.07; applyFont(); }
+    });
+    document.getElementById('fontDec').addEventListener('click', () => {
+      if (bodyScale > 0.94) { bodyScale -= 0.07; applyFont(); }
+    });
+
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    const citationText = document.getElementById('citationText').textContent.trim();
+    const copyCitation = () => {
+      navigator.clipboard.writeText(citationText)
+        .then(() => showToast('Citation copied to clipboard.'))
+        .catch(() => showToast('Please select and copy the citation box manually.'));
+    };
+    document.getElementById('copyCitationTop').addEventListener('click', copyCitation);
+    document.getElementById('copyCitationBottom').addEventListener('click', copyCitation);
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => showToast('Article link copied.'))
+        .catch(() => showToast('Copy the URL from your browser address bar.'));
+    });
+
+    const tooltip = document.getElementById('citeTooltip');
+    document.querySelectorAll('.cite-ref').forEach(ref => {
+      ref.addEventListener('mouseenter', e => {
+        const id = ref.dataset.ref;
+        tooltip.innerHTML = `<strong>Reference [${id}]</strong>${refPreviews[id] || ''}`;
+        tooltip.classList.add('visible');
+        placeTooltip(e);
+      });
+      ref.addEventListener('mousemove', placeTooltip);
+      ref.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+      ref.addEventListener('click', () => {
+        const target = document.getElementById('ref-' + ref.dataset.ref);
+        if (target) {
+          target.classList.remove('flash');
+          void target.offsetWidth;
+          target.classList.add('flash');
+          setTimeout(() => target.classList.remove('flash'), 2000);
+        }
+      });
+    });
+
+    function placeTooltip(e) {
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+      if (left + 350 > window.innerWidth) left = e.clientX - 350;
+      if (top + 110 > window.innerHeight) top = e.clientY - 110;
+      tooltip.style.left = Math.max(10, left) + 'px';
+      tooltip.style.top = Math.max(10, top) + 'px';
+    }
+  </script>
+
+</body>
+</html>
