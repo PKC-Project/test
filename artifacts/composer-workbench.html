@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Piano Composer Workbench — Seed to MuseScore MIDI</title>
+<style>
+  :root {
+    --bg: #f6f1e7;
+    --bg-grad: radial-gradient(circle at 50% 0%, #fffdf8 0%, #f3ecdf 65%, #e9dfd0 100%);
+    --card: #ffffff;
+    --card-soft: #fbf8f3;
+    --border: #dfd5c5;
+    --border-strong: #c8ba9f;
+    --ink: #1f232b;
+    --muted: #686e7a;
+    --gold: #b87d14;
+    --gold-bright: #e09f1f;
+    --crimson: #a61b3d;
+    --sapphire: #1d5bbf;
+    --emerald: #137a56;
+    --plum: #6d28d9;
+    --velvet: #3d101c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --serif: "Georgia", "Palatino Linotype", serif;
+    --ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    color: var(--ink);
+    font-family: var(--ui);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(180deg, #4b1120 0%, #340b15 100%);
+    color: #fbf7ef;
+    border-bottom: 3px solid #cfa349;
+    padding: 12px 20px;
+    box-shadow: 0 6px 24px rgba(45, 12, 20, 0.16);
+  }
+  .head-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 20px;
+    color: #fff8ea;
+  }
+  .brand span {
+    font-size: 11.5px;
+    color: #e6cfa3;
+  }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+
+  .btn {
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover { border-color: #bfb097; background: #faf5ec; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn.sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+  .btn.gold {
+    background: linear-gradient(180deg, #e7b54f 0%, #c88d22 100%);
+    color: #241504;
+    border-color: #b47c18;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(184, 125, 20, 0.24);
+  }
+  .btn.gold:hover { filter: brightness(1.05); }
+  .btn.sapphire { background: var(--sapphire); color: #fff; border-color: var(--sapphire); }
+  .btn.emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+  .btn.crimson { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+  .btn.ghost-dark {
+    background: rgba(255,255,255,0.12);
+    color: #fff8ea;
+    border-color: rgba(230,207,163,0.35);
+  }
+  .btn.ghost-dark:hover { background: rgba(255,255,255,0.2); }
+  .btn.active-chip {
+    background: #fef3d6;
+    color: #8a5600;
+    border-color: var(--gold-bright);
+    box-shadow: inset 0 0 0 1px rgba(224,159,31,0.35);
+  }
+
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 14px 18px 40px 18px;
+    display: grid;
+    gap: 14px;
+  }
+
+  /* Global Stage 0 Context Bar */
+  .context-bar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 3px 10px rgba(45,32,16,0.04);
+  }
+
+  .ctx-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .ctx-group label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  select, input[type="number"], input[type="text"] {
+    font-family: var(--ui);
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--card-soft);
+    color: var(--ink);
+  }
+  input[type="range"] { accent-color: var(--gold-bright); cursor: pointer; }
+
+  /* Theater Stage */
+  .theater-stage {
+    background: linear-gradient(180deg, #fdfaf4 0%, #f1e8d8 100%);
+    border: 1px solid #d7cab4;
+    border-radius: 15px;
+    padding: 10px 14px 14px 14px;
+    box-shadow: 0 14px 32px rgba(45, 32, 16, 0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+  }
+
+  .stage-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+  .canvas-frame {
+    border-radius: 10px 10px 0 0;
+    overflow: hidden;
+    border: 1px solid #d5c7b0;
+    border-bottom: none;
+    background: linear-gradient(180deg, #faf3e4 0%, #efe2ca 100%);
+  }
+  #stageCanvas { display: block; width: 100%; height: 156px; }
+
+  .piano-bed {
+    background: linear-gradient(180deg, #3a121d 0%, #240910 100%);
+    padding: 7px 9px 11px 9px;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 10px 20px rgba(35,10,18,0.22), inset 0 2px 3px rgba(255,218,148,0.25);
+    perspective: 900px;
+  }
+  .piano-keys {
+    position: relative;
+    height: 92px;
+    width: 100%;
+    user-select: none;
+    transform: rotateX(8deg);
+    transform-origin: top center;
+  }
+  .white-key {
+    position: absolute;
+    top: 0;
+    height: 88px;
+    background: linear-gradient(180deg, #ffffff 0%, #faf6ee 78%, #ebe3d3 100%);
+    border: 1px solid #cfc4b0;
+    border-bottom: 7px solid #d8cebc;
+    border-radius: 0 0 4px 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.16);
+    cursor: pointer;
+    z-index: 1;
+    transition: transform 0.05s ease, border-bottom-width 0.05s ease;
+  }
+  .white-key.pressed { transform: translateY(3px); border-bottom-width: 2px; }
+  .white-key.k-mel { background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%); border-bottom-color: #b45309; }
+  .white-key.k-susp { background: linear-gradient(180deg, #fecdd3 0%, #e11d48 100%); border-bottom-color: #9f1239; }
+  .white-key.k-chd { background: linear-gradient(180deg, #dbeafe 0%, #3b82f6 100%); border-bottom-color: #1d4ed8; }
+  .white-key.k-ctr { background: linear-gradient(180deg, #d1fae5 0%, #10b981 100%); border-bottom-color: #047857; }
+  .key-label {
+    position: absolute; bottom: 4px; left: 0; right: 0;
+    text-align: center; font-size: 8.5px; font-family: var(--mono); color: #968c7a; pointer-events: none;
+  }
+  .black-key {
+    position: absolute; top: 0; height: 54px;
+    background: linear-gradient(180deg, #3a3d46 0%, #17191f 75%, #0b0c10 100%);
+    border: 1px solid #111; border-bottom: 6px solid #050507;
+    border-radius: 0 0 3px 3px; box-shadow: 1px 4px 6px rgba(0,0,0,0.4);
+    cursor: pointer; z-index: 3; transition: transform 0.05s ease, border-bottom-width 0.05s ease;
+  }
+  .black-key.pressed { transform: translateY(3px); border-bottom-width: 2px; }
+  .black-key.k-mel { background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); }
+  .black-key.k-susp { background: linear-gradient(180deg, #fb7185 0%, #9f1239 100%); }
+  .black-key.k-chd { background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%); }
+  .black-key.k-ctr { background: linear-gradient(180deg, #34d399 0%, #047857 100%); }
+
+  /* 5-Stage Stepper */
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 820px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .step-tab {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+  }
+  .step-tab:hover { border-color: var(--border-strong); }
+  .step-tab .st-num {
+    display: block; font-family: var(--mono); font-size: 10.5px;
+    font-weight: 700; color: var(--muted); text-transform: uppercase;
+  }
+  .step-tab .st-name { font-weight: 700; font-size: 13px; color: var(--ink); }
+  .step-tab.active {
+    background: #fff9eb;
+    border-color: var(--gold-bright);
+    box-shadow: 0 4px 12px rgba(184, 125, 20, 0.14);
+  }
+  .step-tab.active .st-num { color: var(--gold); }
+
+  /* Workspace Panels */
+  .stage-panel { display: none; }
+  .stage-panel.active { display: block; animation: fadeIn 0.18s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 6px 18px rgba(45,32,16,0.04);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .card-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; }
+  .card-head p { margin: 2px 0 0 0; font-size: 12.5px; color: var(--muted); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 820px) {
+    .grid-2, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) { .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+
+  /* Slot / Seed Cards */
+  .slot-box {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .slot-box.locked { border-color: var(--gold-bright); background: #fffbf0; }
+  .slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+
+  /* Candidate Cards */
+  .cand-card {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .cand-card:hover { border-color: var(--border-strong); }
+  .cand-card.selected { border-color: var(--gold-bright); background: #fff9eb; box-shadow: 0 3px 10px rgba(184,125,20,0.14); }
+  .cand-title { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px; }
+
+  /* Bar Grid (Stage 3) */
+  .bars-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 900px) { .bars-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .bars-grid { grid-template-columns: 1fr; } }
+
+  .bar-card {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+    display: grid;
+    gap: 6px;
+  }
+  .bar-card.editing { border-color: var(--sapphire); background: #f3f8ff; box-shadow: 0 0 0 1px rgba(29,91,191,0.2); }
+  .bar-card.locked { border-left: 4px solid var(--gold-bright); }
+  .bar-card.playing { background: #fff8e4; border-color: var(--gold-bright); }
+  .bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; font-family: var(--mono); }
+  .bar-role { font-size: 10px; color: var(--muted); font-family: var(--ui); font-weight: 600; }
+  .bar-controls { display: grid; grid-template-columns: 1fr 1.25fr; gap: 4px; }
+  .bar-controls select { font-size: 10.5px; padding: 3px 4px; }
+
+  /* Layer rows (Stage 4) */
+  .layer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .layer-row.on { background: #fffdf7; border-color: var(--accent, var(--gold)); }
+  .layer-row strong { display: block; font-size: 13px; }
+  .layer-row span { font-size: 11.5px; color: var(--muted); }
+  .switch-pill {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 3px 9px; border-radius: 99px; background: #e8e1d3; color: var(--muted);
+  }
+  .layer-row.on .switch-pill { background: var(--accent, var(--gold)); color: #fff; }
+
+  .piano-cell { cursor: pointer; }
+  .piano-cell:hover { opacity: 0.8; }
+
+  .info-box {
+    background: #f3f8ff;
+    border: 1px solid #cfe0f9;
+    border-left: 4px solid var(--sapphire);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #1f3352;
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  @media (max-width: 640px) { .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat-box {
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 12px;
+  }
+  .stat-box small { display: block; font-size: 10.5px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stat-box strong { font-family: var(--mono); font-size: 16px; color: var(--ink); }
+
+  .stage-footer {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .note-table-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    font-family: var(--mono);
+  }
+  .note-table-pill.locked { background: #fff9e6; border-color: var(--gold-bright); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="brand">
+      <h1>Piano Composer Workbench</h1>
+      <span>Seed → Motif → Geometric Melody → Layers → Quantized MIDI for MuseScore Studio</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn gold" id="playFullBtn">▶ Play Piece</button>
+      <button class="btn ghost-dark" id="stopBtn">■ Stop</button>
+      <button class="btn ghost-dark" id="quickExportBtn">⬇ Export .mid</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- STAGE 0: GLOBAL CONTEXT -->
+  <section class="context-bar" aria-label="Global Musical Context">
+    <div class="ctx-group">
+      <span>Mood:</span>
+      <button class="btn sm mood-btn" data-mood="melancholic">Melancholic</button>
+      <button class="btn sm mood-btn" data-mood="heroic">Heroic</button>
+      <button class="btn sm mood-btn" data-mood="dreamy">Dreamy</button>
+      <button class="btn sm mood-btn" data-mood="baroque">Baroque</button>
+    </div>
+
+    <div class="ctx-group">
+      <label>Key
+        <select id="ctxRoot">
+          <option value="0">C</option>
+          <option value="2">D</option>
+          <option value="4">E</option>
+          <option value="5">F</option>
+          <option value="7">G</option>
+          <option value="9" selected>A</option>
+        </select>
+      </label>
+      <label>Mode
+        <select id="ctxMode">
+          <option value="harmMinor" selected>Harmonic Minor</option>
+          <option value="minor">Natural Minor</option>
+          <option value="major">Major</option>
+          <option value="dorian">Dorian</option>
+          <option value="lydian">Lydian</option>
+        </select>
+      </label>
+      <label>Meter
+        <select id="ctxMeter">
+          <option value="4" selected>4/4</option>
+          <option value="3">3/4 (Waltz)</option>
+        </select>
+      </label>
+      <label>BPM
+        <input type="number" id="ctxBpm" min="54" max="176" value="104" style="width:58px;" />
+      </label>
+      <label>Seed #
+        <input type="number" id="ctxSeed" value="2026" style="width:70px;" />
+        <button class="btn sm" id="diceSeedBtn" title="New Random Seed">🎲</button>
+      </label>
+    </div>
+  </section>
+
+  <!-- 3D GRAND PIANO THEATER STAGE -->
+  <section class="theater-stage">
+    <div class="stage-top">
+      <div class="legend">
+        <span><i class="dot" style="background:#e09f1f;"></i> Melody / Motif</span>
+        <span><i class="dot" style="background:#b91c3c;"></i> Suspensions &amp; Tension</span>
+        <span><i class="dot" style="background:#1d5bbf;"></i> Left-Hand Piano</span>
+        <span><i class="dot" style="background:#137a56;"></i> Counterpoint</span>
+      </div>
+      <div style="font-family:var(--mono);" id="stageReadout">A Harmonic Minor · 4/4 · 104 BPM · 8 Bars</div>
+    </div>
+    <div class="canvas-frame">
+      <canvas id="stageCanvas"></canvas>
+    </div>
+    <div class="piano-bed">
+      <div class="piano-keys" id="pianoKeys"></div>
+    </div>
+  </section>
+
+  <!-- 5-STAGE STEPPER -->
+  <div class="stepper" role="tablist">
+    <button class="step-tab active" data-stage="1"><span class="st-num">Stage 1</span><span class="st-name">Seed Notes (1–3)</span></button>
+    <button class="step-tab" data-stage="2"><span class="st-num">Stage 2</span><span class="st-name">Basic Motif</span></button>
+    <button class="step-tab" data-stage="3"><span class="st-num">Stage 3</span><span class="st-name">Full Melody</span></button>
+    <button class="step-tab" data-stage="4"><span class="st-num">Stage 4</span><span class="st-name">Piano Layers</span></button>
+    <button class="step-tab" data-stage="5"><span class="st-num">Stage 5</span><span class="st-name">Export MIDI</span></button>
+  </div>
+
+  <!-- ==================== STAGE 1: SEED NOTES ==================== -->
+  <section id="stage1" class="stage-panel active">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Stage 1 — Seed Notes (Starting Spark)</h2>
+          <p>Start with 1, 2, or 3 notes. Click piano keys above whilearmed, pick manually, or generate randomly—then lock what you love.</p>
+        </div>
+        <div class="btn-row">
+          <label class="btn sm" style="cursor:pointer;">
+            <input type="checkbox" id="pianoToSeedChk" checked /> Piano Keys → Seed
+          </label>
+          <button class="btn sm" id="seedPlayBtn">▶ Hear Seed</button>
+          <button class="btn sm" id="seedRandBtn">🎲 Random Unlocked</button>
+        </div>
+      </div>
+
+      <div class="grid-3" id="seedSlotsContainer"></div>
+
+      <div class="stage-footer">
+        <span style="font-size:12px; color:var(--muted);">Tip: Root (1), Third (3), and Fifth (5) make the strongest openings.</span>
+        <div class="btn-row">
+          <button class="btn gold" id="toStage2Btn">Generate Motif Candidates (Stage 2) →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 2: BASIC MOTIF ==================== -->
+  <section id="stage2" class="stage-panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Stage 2 — Seed → Basic Motif (4 Candidates)</h2>
+          <p>Expand your seed using rhythm molds and Cleonides’ melody rules (steps + leaps + rests). Pick a candidate, edit any note, and lock favorites.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sm" id="genCandidatesBtn">🎲 New 4 Candidates</button>
+          <button class="btn sm" id="playMotifBtn">▶ Hear Selected Motif</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:12px; justify-content:space-between;">
+        <div class="btn-row">
+          <label style="font-size:12px; font-weight:600;">Rhythm Mold
+            <select id="motifRhythmMold">
+              <option value="auto" selected>Auto / Mixed</option>
+              <option value="beethoven">Short-Short-Short-Long</option>
+              <option value="chopin">Dotted Lyrical Sigh</option>
+              <option value="bach">Steady Pulse</option>
+              <option value="euclid">Euclidean E(k,n)</option>
+            </select>
+          </label>
+          <label style="font-size:12px; font-weight:600;">Notes
+            <select id="motifNoteCount">
+              <option value="4" selected>4 Notes</option>
+              <option value="5">5 Notes</option>
+              <option value="3">3 Notes</option>
+              <option value="6">6 Notes</option>
+            </select>
+          </label>
+        </div>
+        <div class="ctx-group">
+          <label>Creativity / Leaps: <span id="lblCreat" style="font-family:var(--mono); color:var(--gold);">35%</span>
+            <input type="range" id="creativitySlider" min="0" max="100" value="35" style="width:120px;" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 4 Candidates -->
+      <div class="grid-4" id="candidatesGrid" style="margin-bottom:14px;"></div>
+
+      <!-- Active Motif Curation Strip & Mini Grid -->
+      <div class="card" style="background:var(--card-soft); box-shadow:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong style="font-size:13px;">Active Motif A — Curate &amp; Lock Individual Notes</strong>
+          <button class="btn sm" id="rerollMotifUnlockedBtn">🎲 Reroll Unlocked Notes Only</button>
+        </div>
+        <div class="btn-row" id="motifNoteChips" style="margin-bottom:10px;"></div>
+        <svg id="motifEditSvg" viewBox="0 0 640 120" width="100%" style="display:block; background:#fff; border:1px solid var(--border); border-radius:8px;"></svg>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn" data-goto="1">← Back to Seed</button>
+        <button class="btn gold" id="toStage3Btn">Expand Motif to Full Melody (Stage 3) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 3: FULL MELODY ==================== -->
+  <section id="stage3" class="stage-panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Stage 3 — Motif → Full Melody (Geometry &amp; Harmony)</h2>
+          <p>Transform Motif A across a structured form and chord progression. Swap any bar’s formula, change chords, lock favorites, or edit individual notes below.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn sm" id="playMelOnlyBtn">▶ Melody Only</button>
+          <button class="btn sm" id="regenBarsBtn">🎲 Regenerate Unlocked Bars</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:12px; justify-content:space-between;">
+        <div class="btn-row">
+          <label style="font-size:12px; font-weight:600;">Form
+            <select id="formSelect">
+              <option value="sentence8" selected>Classical Sentence (8 Bars)</option>
+              <option value="period8">Call &amp; Response Period (8 Bars)</option>
+              <option value="variations16">Theme &amp; Variations (16 Bars)</option>
+            </select>
+          </label>
+          <label style="font-size:12px; font-weight:600;">
+            <input type="checkbox" id="harmSnapChk" checked /> Harmonic Snap
+          </label>
+        </div>
+        <div class="ctx-group">
+          <label>Mutation Rate: <span id="lblMut" style="font-family:var(--mono); color:var(--gold);">25%</span>
+            <input type="range" id="mutationSlider" min="0" max="100" value="25" style="width:120px;" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Bar Cards Grid -->
+      <div class="bars-grid" id="barsGrid"></div>
+
+      <!-- Zoomed Single-Bar Note Editor -->
+      <div class="card" style="background:var(--card-soft); box-shadow:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <strong style="font-size:13px;" id="selectedBarTitle">Editing Bar 1 — Click grid cells to shift note pitches</strong>
+          <div class="btn-row">
+            <button class="btn sm" id="playSelectedBarBtn">▶ Hear Bar</button>
+            <button class="btn sm" id="rerollSelectedBarBtn">🎲 Reroll Bar</button>
+            <button class="btn sm" id="toggleLockBarBtn">🔓 Lock Bar</button>
+          </div>
+        </div>
+        <svg id="barEditorSvg" viewBox="0 0 760 135" width="100%" style="display:block; background:#fff; border:1px solid var(--border); border-radius:8px;"></svg>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn" data-goto="2">← Back to Motif</button>
+        <button class="btn gold" data-goto="4">Dress for Piano (Stage 4) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 4: PIANO LAYERS ==================== -->
+  <section id="stage4" class="stage-panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Stage 4 — Piano Arrangement &amp; Expressive Layers</h2>
+          <p>Pair your right-hand melody with left-hand piano patterns, contrary counterpoint, ornamental clashes, and ending cadence color.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn gold" id="playStage4Btn">▶ Audition Full Piano</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div style="display:grid; gap:10px;">
+          <div class="slot-box">
+            <div class="slot-top"><span>Left-Hand Accompaniment Style</span></div>
+            <div class="btn-row">
+              <button class="btn sm lh-btn" data-lh="none">None</button>
+              <button class="btn sm lh-btn" data-lh="block">Block Chords</button>
+              <button class="btn sm lh-btn" data-lh="alberti">Alberti Bass</button>
+              <button class="btn sm lh-btn active-chip" data-lh="arpeggio">Arpeggio</button>
+              <button class="btn sm lh-btn" data-lh="waltz">Waltz</button>
+            </div>
+          </div>
+
+          <div class="layer-row on" id="togCounter" style="--accent: var(--emerald);">
+            <div>
+              <strong>Contrary-Motion Counterpoint</strong>
+              <span>Weaves an independent middle voice moving opposite to the melody</span>
+            </div>
+            <span class="switch-pill">ON</span>
+          </div>
+
+          <div class="layer-row on" id="togSusp" style="--accent: var(--crimson);">
+            <div>
+              <strong>Appoggiaturas &amp; Suspensions</strong>
+              <span>Adds leaning "outside" sigh tones that melt cleanly into chord tones</span>
+            </div>
+            <span class="switch-pill">ON</span>
+          </div>
+          <div class="slot-box" style="padding:8px 12px;">
+            <label style="font-size:12px; display:flex; justify-content:space-between;">
+              <span>Ornament Probability</span>
+              <strong id="lblOrn" style="font-family:var(--mono); color:var(--crimson);">55%</strong>
+            </label>
+            <input type="range" id="ornSlider" min="0" max="100" value="55" />
+          </div>
+        </div>
+
+        <div style="display:grid; gap:10px; align-content:start;">
+          <div class="layer-row on" id="togFeel" style="--accent: var(--gold);">
+            <div>
+              <strong>Concert Hall Pedal, Dynamics &amp; Rubato</strong>
+              <span><em>Playback only</em> — keeps exported MIDI cleanly quantized for MuseScore!</span>
+            </div>
+            <span class="switch-pill">ON</span>
+          </div>
+
+          <div class="layer-row" id="togDecep" style="--accent: var(--plum);">
+            <div>
+              <strong>Surprise Ending (Deceptive Cadence)</strong>
+              <span>Replaces final Tonic chord with bittersweet VI (e.g., Fmaj7 instead of Am)</span>
+            </div>
+            <span class="switch-pill">OFF</span>
+          </div>
+
+          <div class="info-box">
+            <strong>Pro Tip for Real Music:</strong><br>
+            Try switching between <em>Alberti Bass</em> (classical Mozart feel), <em>Arpeggio</em> (Romantic Chopin feel), and <em>Waltz</em> in <strong>3/4 meter</strong> above—then press Play!
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn" data-goto="3">← Back to Melody</button>
+        <button class="btn gold" data-goto="5">Export to MuseScore Studio (Stage 5) →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== STAGE 5: EXPORT MIDI ==================== -->
+  <section id="stage5" class="stage-panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Stage 5 — Export Quantized MIDI for MuseScore Studio</h2>
+          <p>Generates a clean Format-1 Multi-Track Standard MIDI file (<code>.mid</code>) with exact Key Signature, Time Signature, Tempo, and separate Right/Left Hand staves.</p>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-box"><small>Key &amp; Meter</small><strong id="expKeyStat">Am · 4/4</strong></div>
+        <div class="stat-box"><small>Length &amp; Tempo</small><strong id="expLenStat">8 Bars · 104</strong></div>
+        <div class="stat-box"><small>Right Hand Notes</small><strong id="expRhStat">0</strong></div>
+        <div class="stat-box"><small>Left Hand Notes</small><strong id="expLhStat">0</strong></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:16px;">
+        <div class="slot-box">
+          <div class="slot-top"><span>MIDI Export Options</span></div>
+          <label style="font-size:12.5px; display:flex; align-items:center; gap:7px; cursor:pointer;">
+            <input type="checkbox" id="optQuantize" checked />
+            <strong>Strict Notation Quantize (Recommended)</strong>
+          </label>
+          <label style="font-size:12.5px; display:flex; align-items:center; gap:7px; cursor:pointer;">
+            <input type="checkbox" id="optIncludeLH" checked />
+            Include Left-Hand Track (Arpeggio / Counterpoint)
+          </label>
+          <label style="font-size:12.5px; display:flex; align-items:center; gap:7px; cursor:pointer;">
+            <input type="checkbox" id="optDynamics" checked />
+            Include Expressive Velocity Curve
+          </label>
+          <label style="font-size:12.5px; display:flex; align-items:center; gap:7px;">
+            File Name: <input type="text" id="expFilename" value="my-piano-composition" style="flex:1;" />
+          </label>
+        </div>
+
+        <div class="info-box">
+          <strong>Opening Cleanly in MuseScore Studio:</strong>
+          <ol style="margin:6px 0 0 0; padding-left:18px; line-height:1.6;">
+            <li>Click <strong>Download MIDI (.mid)</strong> below.</li>
+            <li>In MuseScore Studio: <em>File → Open…</em> and pick the <code>.mid</code> file.</li>
+            <li>Track 1 imports as <strong>Piano Right Hand</strong>, Track 2 as <strong>Piano Left Hand</strong>, with clean barlines, Key Signature, and Tempo ready for final human editing!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn gold" id="downloadMidiBtn" style="padding:11px 20px; font-size:14px;">⬇ Download MIDI (.mid) for MuseScore Studio</button>
+        <button class="btn sapphire" id="saveJsonBtn">⬇ Save Project (.json)</button>
+        <label class="btn" style="cursor:pointer;">
+          ⬆ Load Project (.json)
+          <input type="file" id="loadJsonInput" accept=".json" style="display:none;" />
+        </label>
+      </div>
+
+      <div class="stage-footer">
+        <button class="btn" data-goto="4">← Back to Piano Layers</button>
+        <span style="font-size:12px; color:var(--emerald); font-weight:600;" id="exportMsg"></span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  // ==================== SEEDED PRNG (MULBERRY32) ====================
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ==================== MUSIC THEORY TABLES ====================
+  const NOTE_NAMES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+  const SHARP_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const MODES = {
+    harmMinor: { name: 'Harmonic Minor', intervals: [0,2,3,5,7,8,11], mi: 1, majShift: 3 },
+    minor:     { name: 'Natural Minor',  intervals: [0,2,3,5,7,8,10], mi: 1, majShift: 3 },
+    major:     { name: 'Major',          intervals: [0,2,4,5,7,9,11], mi: 0, majShift: 0 },
+    dorian:    { name: 'Dorian',         intervals: [0,2,3,5,7,9,10], mi: 1, majShift: -2 },
+    lydian:    { name: 'Lydian',         intervals: [0,2,4,6,7,9,11], mi: 0, majShift: -5 }
+  };
+  const SF_MAP = { 0:0, 7:1, 2:2, 9:3, 4:4, 11:5, 6:6, 5:-1, 10:-2, 3:-3, 8:-4, 1:-5 };
+
+  const TRANSFORMS = [
+    { id: 'exact',       label: 'Exact Motif' },
+    { id: 'seqUp1',      label: 'Seq +1' },
+    { id: 'seqUp2',      label: 'Seq +2' },
+    { id: 'seqDown1',    label: 'Seq -1' },
+    { id: 'seqDown2',    label: 'Seq -2' },
+    { id: 'invert',      label: 'Invert (Flip Y)' },
+    { id: 'retrograde',  label: 'Retrograde (Flip X)' },
+    { id: 'diminution',  label: 'Diminution (2×)' },
+    { id: 'fragment',    label: 'Fragment Climax' },
+    { id: 'cadenceHalf', label: 'Half Cadence' },
+    { id: 'cadenceRoot', label: 'Root Cadence' }
+  ];
+
+  // Global Project State (Serializable to JSON!)
+  const proj = {
+    rootPC: 9,        // 9 = A
+    mode: 'harmMinor',
+    meter: 4,         // 4 = 4/4, 3 = 3/4
+    bpm: 104,
+    seedId: 2026,
+    form: 'sentence8',
+    creativity: 35,
+    mutation: 25,
+    rhythmMold: 'auto',
+    motifCount: 4,
+    harmSnap: true,
+    // Stage 1: Seed notes (degree relative to root octave 4/5, beat offset, dur, locked)
+    seedNotes: [
+      { deg: 4, b: 0, d: 1, locked: true },
+      { deg: 2, b: 1, d: 1, locked: false }
+    ],
+    // Stage 2: Motif candidates & selected Motif A
+    candidates: [],
+    selectedCandIdx: 0,
+    motif: [], // array of { deg, b, d, locked }
+    // Stage 3: Full bar list
+    bars: [], // { role, chordDeg, transform, locked, notes: [{deg, b, d}] }
+    selectedBarIdx: 0,
+    // Stage 4: Arrangement layers
+    lhStyle: 'arpeggio', // none, block, alberti, arpeggio, waltz
+    counterpoint: true,
+    suspensions: true,
+    ornProb: 55,
+    concertFeel: true,
+    deceptive: false
+  };
+
+  function modeInfo() { return MODES[proj.mode]; }
+
+  function baseMidiForOctave4() {
+    // Keep melodies comfortably in singing piano treble (C4..A4)
+    return proj.rootPC >= 7 ? (60 + proj.rootPC) : (72 + proj.rootPC);
+  }
+
+  function degToMidi(deg, forceLeading = false) {
+    const ints = modeInfo().intervals;
+    const oct = Math.floor(deg / 7);
+    const idx = ((deg % 7) + 7) % 7;
+    let semi = ints[idx];
+    if (forceLeading && (proj.mode === 'minor' || proj.mode === 'harmMinor') && idx === 6) {
+      semi = 11;
+    }
+    const base = baseMidiForOctave4() - (proj.rootPC >= 7 ? 0 : 12); // e.g. A4=69, C4=60, D4=62, E4=64, F4=65, G4=67
+    return Math.max(40, Math.min(84, base + oct * 12 + semi));
+  }
+
+  function midiToDegApprox(midi) {
+    let bestDeg = 0, bestDiff = 999;
+    for (let d = -7; d <= 14; d++) {
+      const diff = Math.abs(degToMidi(d) - midi);
+      if (diff < bestDiff) { bestDiff = diff; bestDeg = d; }
+    }
+    return bestDeg;
+  }
+
+  function pitchLabel(midi) {
+    const useSharps = (keySigInfo().sf >= 0);
+    const arr = useSharps ? SHARP_NAMES : NOTE_NAMES;
+    return arr[midi % 12] + (Math.floor(midi / 12) - 1);
+  }
+
+  function keySigInfo() {
+    const m = modeInfo();
+    const majPC = (proj.rootPC + m.majShift + 12) % 12;
+    const sf = SF_MAP[majPC] ?? 0;
+    const shortName = SHARP_NAMES[proj.rootPC] + (m.mi === 1 ? 'm' : '');
+    return { sf, mi: m.mi, name: shortName };
+  }
+
+  function chordInfo(chordDeg, add7 = false) {
+    const ints = modeInfo().intervals;
+    const rootIdx = ((chordDeg % 7) + 7) % 7;
+    const isDomV = (rootIdx === 4 && (proj.mode === 'minor' || proj.mode === 'harmMinor'));
+    const degs = [rootIdx, rootIdx + 2, rootIdx + 4];
+    if (add7) degs.push(rootIdx + 6);
+
+    const midis = degs.map(d => {
+      const oct = Math.floor(d / 7);
+      const ix = d % 7;
+      let s = ints[ix];
+      if (isDomV && ix === 6) s = 11; // raise 3rd of V chord in minor -> E7!
+      return (48 + proj.rootPC) + oct * 12 + s;
+    });
+
+    // Fold root into warm bass range E2..E3 (40..52)
+    while (midis[0] > 53) {
+      for (let i = 0; i < midis.length; i++) midis[i] -= 12;
+    }
+    while (midis[0] < 40) {
+      for (let i = 0; i < midis.length; i++) midis[i] += 12;
+    }
+
+    const third = (midis[1] - midis[0] + 12) % 12;
+    const fifth = (midis[2] - midis[0] + 12) % 12;
+    let qual = '';
+    if (third === 3 && fifth === 7) qual = 'm';
+    else if (third === 3 && fifth === 6) qual = 'dim';
+    if (add7) {
+      const sev = (midis[3] - midis[0] + 12) % 12;
+      if (qual === '' && sev === 11) qual = 'maj7';
+      else qual += '7';
+    }
+    const rName = (keySigInfo().sf >= 0 ? SHARP_NAMES : NOTE_NAMES)[midis[0] % 12];
+    const romanList = mRoman();
+    return { name: rName + qual, roman: romanList[rootIdx], degs: [rootIdx, (rootIdx+2)%7, (rootIdx+4)%7], midis };
+  }
+
+  function mRoman() {
+    if (proj.mode === 'major' || proj.mode === 'lydian') return ['I','ii','iii','IV','V','vi','vii°'];
+    if (proj.mode === 'dorian') return ['i','ii','III','IV','v','vi°','VII'];
+    return ['i','ii°','III','iv','V','VI','VII'];
+  }
+
+  // ==================== AUDIO: GRAND PIANO + CONCERT HALL REVERB ====================
+  let ctx = null, comp = null, dryBus = null, wetBus = null, reverbNode = null;
+  let activeNodes = [], timers = [], rafId = null;
+
+  function createHallImpulse(c, dur = 2.1, decay = 2.8) {
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay) * 0.42;
+      }
+    }
+    return buf;
+  }
+
+  function ensureAudio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 4;
+      dryBus = ctx.createGain(); dryBus.gain.value = 0.85;
+      wetBus = ctx.createGain(); wetBus.gain.value = 0.26;
+      reverbNode = ctx.createConvolver();
+      reverbNode.buffer = createHallImpulse(ctx);
+      dryBus.connect(comp);
+      wetBus.connect(reverbNode);
+      reverbNode.connect(comp);
+      const master = ctx.createGain(); master.gain.value = 0.78;
+      comp.connect(master); master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function playPiano(midi, startTime, dur, vel = 0.7, pedal = true) {
+    const c = ensureAudio();
+    const t = startTime || c.currentTime;
+    const freq = midiToFreq(midi);
+    const ring = Math.max(0.24, dur * (pedal ? (midi < 60 ? 1.45 : 1.18) : 0.92) + (pedal ? 0.4 : 0.04));
+
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator();
+    o1.type = 'triangle'; o1.frequency.setValueAtTime(freq, t);
+    o2.type = 'sawtooth'; o2.frequency.setValueAtTime(freq * 1.0012, t);
+    o3.type = 'sine'; o3.frequency.setValueAtTime(freq * 2, t);
+
+    const g2 = c.createGain(); g2.gain.value = 0.25;
+    const g3 = c.createGain(); g3.gain.value = 0.13;
+
+    const filt = c.createBiquadFilter();
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(Math.min(8200, freq * (3.2 + vel * 5.2)), t);
+    filt.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.4), t + Math.min(0.42, ring * 0.6));
+
+    const env = c.createGain();
+    const peak = 0.23 * vel;
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(peak, t + 0.008);
+    env.gain.exponentialRampToValueAtTime(peak * 0.45, t + 0.16);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+
+    o1.connect(filt); o2.connect(g2); g2.connect(filt); o3.connect(g3); g3.connect(filt);
+    filt.connect(env);
+    env.connect(dryBus);
+    if (pedal) env.connect(wetBus);
+
+    o1.start(t); o2.start(t); o3.start(t);
+    o1.stop(t + ring + 0.05); o2.stop(t + ring + 0.05); o3.stop(t + ring + 0.05);
+    activeNodes.push(o1, o2, o3);
+  }
+
+  // ==================== 3D PIANO KEYBOARD & STAGE CANVAS ====================
+  const MIN_MIDI = 40, MAX_MIDI = 84;
+  const isBlack = (m) => [1,3,6,8,10].includes(m % 12);
+  const keyCoords = {}, keyEls = {};
+  let ripples = [], isPlaying = false, playScoreEvents = [], playStartTime = 0, playBeatNow = -1;
+
+  function buildKeyboard() {
+    const container = document.getElementById('pianoKeys');
+    container.innerHTML = '';
+    const whites = [];
+    for (let m = MIN_MIDI; m <= MAX_MIDI; m++) if (!isBlack(m)) whites.push(m);
+    const totalW = whites.length, wPct = 100 / totalW;
+
+    whites.forEach((m, idx) => {
+      const el = document.createElement('div');
+      el.className = 'white-key';
+      el.style.left = (idx * wPct) + '%';
+      el.style.width = wPct + '%';
+      if (m % 12 === 0 || m % 12 === 9) {
+        const lbl = document.createElement('span');
+        lbl.className = 'key-label';
+        lbl.textContent = SHARP_NAMES[m % 12] + (Math.floor(m/12)-1);
+        el.appendChild(lbl);
+      }
+      el.addEventListener('pointerdown', () => handlePianoClick(m));
+      container.appendChild(el);
+      keyEls[m] = el; keyCoords[m] = (idx + 0.5) / totalW;
+    });
+
+    let wi = -1;
+    for (let m = MIN_MIDI; m <= MAX_MIDI; m++) {
+      if (!isBlack(m)) wi++;
+      else {
+        const el = document.createElement('div');
+        el.className = 'black-key';
+        const bw = wPct * 0.62;
+        const leftPct = (wi + 1) * wPct - bw / 2;
+        el.style.left = leftPct + '%'; el.style.width = bw + '%';
+        el.addEventListener('pointerdown', (e) => { e.stopPropagation(); handlePianoClick(m); });
+        container.appendChild(el);
+        keyEls[m] = el; keyCoords[m] = (leftPct + bw / 2) / 100;
+      }
+    }
+  }
+
+  let activeStageNum = 1;
+  function handlePianoClick(midi) {
+    playPiano(midi, 0, 0.9, 0.78, proj.concertFeel);
+    flashKey(midi, 'mel', 280);
+    spawnRipple(midi, '#e09f1f');
+    if (activeStageNum === 1 && document.getElementById('pianoToSeedChk').checked) {
+      const target = proj.seedNotes.find(s => !s.locked);
+      if (target) {
+        target.deg = Math.max(-2, Math.min(10, midiToDegApprox(midi)));
+        renderSeedSlots();
+      }
+    }
+  }
+
+  function flashKey(midi, role, ms = 240) {
+    const el = keyEls[midi]; if (!el) return;
+    el.classList.add('pressed', 'k-' + role);
+    setTimeout(() => el.classList.remove('pressed', 'k-mel', 'k-susp', 'k-chd', 'k-ctr'), ms);
+  }
+  function spawnRipple(midi, color) {
+    if (keyCoords[midi] !== undefined) ripples.push({ xNorm: keyCoords[midi], color, born: performance.now() });
+  }
+
+  const canvas = document.getElementById('stageCanvas');
+  const c2d = canvas.getContext('2d');
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function proj3D(xNorm, z, w, h) {
+    const sc = 0.58 + 0.42 * z;
+    return { x: w/2 + (xNorm - 0.5) * w * sc, y: 12 + (h - 16) * Math.pow(z, 1.15), sc };
+  }
+
+  function renderStage() {
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    if (!w || !h) return;
+    c2d.clearRect(0, 0, w, h);
+
+    const g = c2d.createRadialGradient(w/2, 8, 12, w/2, h*0.8, w*0.58);
+    g.addColorStop(0, 'rgba(255,251,240,0.95)');
+    g.addColorStop(1, 'rgba(229,211,179,0.22)');
+    c2d.fillStyle = g; c2d.fillRect(0, 0, w, h);
+
+    for (let m = MIN_MIDI; m <= MAX_MIDI; m++) {
+      if (isBlack(m)) continue;
+      const pT = proj3D(keyCoords[m], 0, w, h), pB = proj3D(keyCoords[m], 1, w, h);
+      c2d.beginPath(); c2d.moveTo(pT.x, pT.y); c2d.lineTo(pB.x, pB.y);
+      c2d.strokeStyle = (m % 12 === proj.rootPC) ? 'rgba(184,125,20,0.36)' : 'rgba(166,130,72,0.16)';
+      c2d.lineWidth = (m % 12 === proj.rootPC) ? 1.5 : 1; c2d.stroke();
+    }
+
+    const refBeat = playBeatNow >= 0 ? playBeatNow : 0;
+    const win = proj.meter * 1.4;
+    const cols = { mel: '#e09f1f', susp: '#b91c3c', chd: '#1d5bbf', ctr: '#137a56' };
+
+    playScoreEvents.forEach(ev => {
+      const ds = ev.b - refBeat, de = (ev.b + ev.d) - refBeat;
+      if (de < -0.15 || ds > win) return;
+      const zF = Math.min(1, Math.max(0, 1 - ds / win));
+      const zB = Math.min(1, Math.max(0, 1 - de / win));
+      if (zF <= zB || keyCoords[ev.m] === undefined) return;
+      const pF = proj3D(keyCoords[ev.m], zF, w, h), pB = proj3D(keyCoords[ev.m], zB, w, h);
+      const hwF = (ev.role === 'chd' ? 5.5 : 8) * pF.sc;
+      const hwB = (ev.role === 'chd' ? 5.5 : 8) * pB.sc;
+      c2d.beginPath();
+      c2d.moveTo(pB.x - hwB, pB.y); c2d.lineTo(pB.x + hwB, pB.y);
+      c2d.lineTo(pF.x + hwF, pF.y); c2d.lineTo(pF.x - hwF, pF.y);
+      c2d.closePath();
+      c2d.fillStyle = cols[ev.role] || '#e09f1f';
+      c2d.globalAlpha = ev.role === 'chd' ? 0.5 : 0.9;
+      c2d.fill();
+      c2d.globalAlpha = 1;
+    });
+
+    const now = performance.now();
+    ripples = ripples.filter(r => now - r.born < 560);
+    ripples.forEach(r => {
+      const a = (now - r.born) / 560;
+      const pB = proj3D(r.xNorm, 1, w, h), pT = proj3D(r.xNorm, 0, w, h);
+      c2d.beginPath(); c2d.moveTo(pT.x, pT.y); c2d.lineTo(pB.x, pB.y);
+      c2d.strokeStyle = r.color; c2d.globalAlpha = (1-a)*0.7; c2d.lineWidth = 2; c2d.stroke();
+      c2d.beginPath(); c2d.ellipse(pB.x, pB.y-2, 7+a*22, 2.5+a*7, 0, 0, Math.PI*2);
+      c2d.stroke(); c2d.globalAlpha = 1;
+    });
+  }
+
+  // ==================== RHYTHM & MOTIF GENERATION (STAGE 2) ====================
+  function euclideanSlots(k, n) {
+    let front = Array.from({ length: k }, () => [1]);
+    let back = Array.from({ length: n - k }, () => [0]);
+    while (back.length > 1 && front.length > 0) {
+      const cnt = Math.min(front.length, back.length);
+      const next = [];
+      for (let i = 0; i < cnt; i++) next.push(front[i].concat(back[i]));
+      const rF = front.slice(cnt), rB = back.slice(cnt);
+      front = next; back = rF.length ? rF : rB;
+    }
+    return [].concat(...front, ...back);
+  }
+
+  function buildRhythm(mold, count, meter, rng) {
+    const useMold = mold === 'auto'
+      ? ['beethoven','chopin','bach','euclid'][Math.floor(rng()*4)]
+      : mold;
+
+    if (useMold === 'beethoven' && count >= 4 && meter === 4) {
+      return [
+        { b:0, d:0.5 }, { b:0.5, d:0.5 }, { b:1.0, d:0.5 }, { b:1.5, d:2.0 }
+      ].slice(0, count);
+    }
+    if (useMold === 'chopin' && meter === 4 && count === 4) {
+      return [{ b:0, d:1.5 }, { b:1.5, d:0.5 }, { b:2.0, d:1.0 }, { b:3.0, d:1.0 }];
+    }
+    if (useMold === 'euclid') {
+      const n = meter * 2; // 8th-note grid
+      const k = Math.max(1, Math.min(n, count));
+      const pat = euclideanSlots(k, n);
+      const out = [];
+      let i = 0;
+      while (i < n) {
+        if (pat[i]) {
+          let len = 1;
+          while (i + len < n && !pat[i + len]) len++;
+          out.push({ b: i * 0.5, d: len * 0.5 });
+          i += len;
+        } else i++;
+      }
+      return out.slice(0, count);
+    }
+    // Steady / evenly subdivided
+    const step = meter / count;
+    const snapStep = Math.max(0.5, Math.floor(step * 2) / 2);
+    return Array.from({ length: count }, (_, i) => ({
+      b: Math.min(meter - 0.5, i * snapStep),
+      d: Math.max(0.5, snapStep)
+    }));
+  }
+
+  function generateSingleMotifCandidate(rng) {
+    const count = parseInt(document.getElementById('motifNoteCount').value);
+    const creat = proj.creativity / 100;
+    const rhy = buildRhythm(proj.rhythmMold, count, proj.meter, rng);
+
+    const out = [];
+    let lastDelta = 0;
+    for (let i = 0; i < rhy.length; i++) {
+      // Inject locked seed notes at the opening slots
+      if (i < proj.seedNotes.length) {
+        out.push({ deg: proj.seedNotes[i].deg, b: rhy[i].b, d: rhy[i].d, locked: proj.seedNotes[i].locked });
+        if (i > 0) lastDelta = out[i].deg - out[i-1].deg;
+        continue;
+      }
+      const prev = out[i-1].deg;
+      let next = prev;
+      if (Math.abs(lastDelta) >= 2 && rng() < 0.8) {
+        next = prev + (lastDelta > 0 ? -1 : 1);
+      } else if (rng() > creat) {
+        // Agoge stepwise
+        next = prev + (rng() < 0.5 ? 1 : -1);
+      } else {
+        // Ploke leap
+        const leap = (rng() < 0.5 ? 1 : -1) * (rng() < 0.65 ? 2 : 3);
+        next = prev + leap;
+      }
+      // Keep nicely within comfortable range [-1..8]
+      next = Math.max(-1, Math.min(8, next));
+      // Last note gently prefers chord tone (0,2,4,7)
+      if (i === rhy.length - 1 && rng() < 0.65) {
+        const anchors = [0, 2, 4, 7];
+        next = anchors.reduce((a, b) => Math.abs(b-next) < Math.abs(a-next) ? b : a);
+      }
+      lastDelta = next - prev;
+      out.push({ deg: next, b: rhy[i].b, d: rhy[i].d, locked: false });
+    }
+    return out;
+  }
+
+  function regenerateCandidates() {
+    const rng = makeRng(proj.seedId + 17);
+    proj.candidates = Array.from({ length: 4 }, () => generateSingleMotifCandidate(rng));
+    proj.selectedCandIdx = 0;
+    proj.motif = JSON.parse(JSON.stringify(proj.candidates[0]));
+    renderCandidates();
+    renderMotifEditor();
+  }
+
+  // ==================== STAGE 3: FORM, GEOMETRY & BAR GENERATION ====================
+  function getFormBlueprint(formKey) {
+    const isMaj = (proj.mode === 'major' || proj.mode === 'lydian');
+    if (formKey === 'period8') {
+      const chords = isMaj ? [0,3,5,4, 0,3,4,0] : [0,3,5,4, 0,3,4,0];
+      return [
+        { role:'Statement A',    chord:chords[0], tr:'exact' },
+        { role:'Answer Seq',     chord:chords[1], tr:'seqUp1' },
+        { role:'Build',          chord:chords[2], tr:'seqDown1' },
+        { role:'Question (Half)',chord:chords[3], tr:'cadenceHalf' },
+        { role:'Return A',       chord:chords[4], tr:'exact' },
+        { role:'Variation',      chord:chords[5], tr:'invert' },
+        { role:'Lead Home',      chord:chords[6], tr:'fragment' },
+        { role:'Answer (Home)',  chord:chords[7], tr:'cadenceRoot' }
+      ];
+    }
+    if (formKey === 'variations16') {
+      const chords = isMaj
+        ? [0,5,3,4, 0,3,5,4, 0,3,6,2, 5,1,4,0]
+        : [0,3,6,4, 0,5,3,4, 0,3,6,2, 5,1,4,0];
+      return [
+        { role:'Theme A',       chord:chords[0], tr:'exact' },
+        { role:'Seq +1',        chord:chords[1], tr:'seqUp1' },
+        { role:'Seq -1',        chord:chords[2], tr:'seqDown1' },
+        { role:'Half Cadence',  chord:chords[3], tr:'cadenceHalf' },
+        { role:'Invert Var',    chord:chords[4], tr:'invert' },
+        { role:'Invert Seq',    chord:chords[5], tr:'seqDown2' },
+        { role:'Retrograde',    chord:chords[6], tr:'retrograde' },
+        { role:'Mid Pause',     chord:chords[7], tr:'cadenceHalf' },
+        { role:'Diminution',    chord:chords[8], tr:'diminution' },
+        { role:'Rise Seq',      chord:chords[9], tr:'seqUp1' },
+        { role:'High Echo',     chord:chords[10], tr:'seqUp2' },
+        { role:'Drift Down',    chord:chords[11], tr:'seqDown1' },
+        { role:'Swell',         chord:chords[12], tr:'invert' },
+        { role:'Pre-Dominant',  chord:chords[13], tr:'fragment' },
+        { role:'Climax Build',  chord:chords[14], tr:'fragment' },
+        { role:'Grand Home',    chord:chords[15], tr:'cadenceRoot' }
+      ];
+    }
+    // Default Classical Sentence (8 bars)
+    const chords = isMaj ? [0,5,3,4, 0,3,4,0] : [0,3,6,4, 0,5,4,0];
+    return [
+      { role:'Statement A',  chord:chords[0], tr:'exact' },
+      { role:'Sequence +1',  chord:chords[1], tr:'seqUp1' },
+      { role:'Sequence -1',  chord:chords[2], tr:'seqDown1' },
+      { role:'Half Cadence', chord:chords[3], tr:'cadenceHalf' },
+      { role:'Invert Var',   chord:chords[4], tr:'invert' },
+      { role:'Swell Var',    chord:chords[5], tr:'seqDown2' },
+      { role:'Frag Climax',  chord:chords[6], tr:'fragment' },
+      { role:'Cadence Home', chord:chords[7], tr:'cadenceRoot' }
+    ];
+  }
+
+  function applyTransform(srcMotif, tr, chordDeg, rng, mutRate) {
+    let notes = srcMotif.map(n => ({ deg: n.deg, b: n.b, d: n.d }));
+
+    if (tr === 'seqUp1') notes.forEach(n => n.deg += 1);
+    else if (tr === 'seqUp2') notes.forEach(n => n.deg += 2);
+    else if (tr === 'seqDown1') notes.forEach(n => n.deg -= 1);
+    else if (tr === 'seqDown2') notes.forEach(n => n.deg -= 2);
+    else if (tr === 'invert') {
+      const piv = notes[0]?.deg ?? 0;
+      notes.forEach(n => n.deg = 2 * piv - n.deg);
+    } else if (tr === 'retrograde') {
+      const rev = notes.map(n => n.deg).reverse();
+      notes.forEach((n, i) => n.deg = rev[i]);
+    } else if (tr === 'diminution') {
+      const half = Math.max(2, Math.floor(notes.length));
+      notes = [];
+      const src = srcMotif.slice(0, half);
+      for (let rep = 0; rep < 2; rep++) {
+        src.forEach(n => {
+          const nb = n.b * 0.5 + rep * (proj.meter * 0.5);
+          if (nb < proj.meter - 0.1) notes.push({ deg: n.deg + rep, b: nb, d: Math.max(0.25, n.d * 0.5) });
+        });
+      }
+    } else if (tr === 'fragment') {
+      const a = srcMotif[0] || { deg: 2 }, b = srcMotif[1] || { deg: 3 };
+      notes = [];
+      const slots = Math.floor(proj.meter * 2);
+      for (let i = 0; i < slots; i++) {
+        const pair = Math.floor(i / 2);
+        const deg = (i % 2 === 0 ? a.deg : b.deg) + pair;
+        notes.push({ deg, b: i * 0.5, d: 0.5 });
+      }
+      // Pull final note cleanly toward leading tone/5th of V chord
+      notes[notes.length - 1].deg = (chordDeg === 4) ? 6 : chordDeg + 2;
+    } else if (tr === 'cadenceHalf') {
+      notes = notes.slice(0, Math.min(2, notes.length));
+      const endB = proj.meter >= 4 ? 2 : 1;
+      notes.push({ deg: chordDeg === 4 ? 1 : 4, b: endB, d: proj.meter - endB });
+    } else if (tr === 'cadenceRoot') {
+      const target = (notes[0]?.deg >= 4) ? 7 : 0;
+      notes = [{ deg: target, b: 0, d: proj.meter }];
+    }
+
+    // Controlled Mutation (only if not strict cadence)
+    if (mutRate > 0 && tr !== 'cadenceRoot' && notes.length > 0 && rng() < mutRate) {
+      const idx = Math.floor(rng() * notes.length);
+      notes[idx].deg += (rng() < 0.5 ? 1 : -1) * (rng() < 0.7 ? 1 : 2);
+    }
+
+    // Harmonic Snap on strong beat 0 (and beat 2 in 4/4)
+    if (proj.harmSnap && tr !== 'cadenceRoot') {
+      const chDegs = chordInfo(chordDeg).degs;
+      notes.forEach(n => {
+        if (Math.abs(n.b) < 0.01 || (proj.meter === 4 && Math.abs(n.b - 2) < 0.01)) {
+          const pcDeg = ((n.deg % 7) + 7) % 7;
+          if (!chDegs.includes(pcDeg)) {
+            const up = chDegs.includes((pcDeg + 1) % 7);
+            const dn = chDegs.includes((pcDeg + 6) % 7);
+            if (up) n.deg += 1;
+            else if (dn) n.deg -= 1;
+          }
+        }
+        n.deg = Math.max(-2, Math.min(10, n.deg));
+      });
+    } else {
+      notes.forEach(n => n.deg = Math.max(-2, Math.min(10, n.deg)));
+    }
+
+    // Keep within bar & non-overlapping
+    notes.sort((a,b) => a.b - b.b);
+    notes = notes.filter(n => n.b < proj.meter);
+    for (let i = 0; i < notes.length; i++) {
+      const maxEnd = (i + 1 < notes.length) ? notes[i+1].b : proj.meter;
+      notes[i].d = Math.max(0.25, Math.min(notes[i].d, maxEnd - notes[i].b));
+    }
+    return notes;
+  }
+
+  function buildAllBars(keepLocked = true) {
+    const bp = getFormBlueprint(proj.form);
+    const rng = makeRng(proj.seedId + 99);
+    const mut = proj.mutation / 100;
+
+    proj.bars = bp.map((spec, i) => {
+      const existing = proj.bars[i];
+      if (keepLocked && existing && existing.locked && i < bp.length) return existing;
+      const chordDeg = (keepLocked && existing) ? existing.chordDeg : spec.chord;
+      const tr = (keepLocked && existing) ? existing.transform : spec.tr;
+      return {
+        role: spec.role,
+        chordDeg,
+        transform: tr,
+        locked: false,
+        notes: applyTransform(proj.motif, tr, chordDeg, rng, mut)
+      };
+    });
+    if (proj.selectedBarIdx >= proj.bars.length) proj.selectedBarIdx = 0;
+  }
+
+  function rerollSingleBar(barIdx) {
+    const b = proj.bars[barIdx];
+    if (!b || b.locked) return;
+    const rng = makeRng(Math.floor(Math.random() * 100000));
+    b.notes = applyTransform(proj.motif, b.transform, b.chordDeg, rng, Math.max(0.35, proj.mutation / 100));
+    renderStage3();
+    refreshStageScorePreview();
+  }
+
+  // ==================== COMPILER: FULL PIANO SCORE ====================
+  function compileFullScore(forExport = false) {
+    const rh = []; // Right hand events: { m, b, d, vel, role }
+    const lh = []; // Left hand events
+    const totalBars = proj.bars.length;
+    const ornRng = makeRng(proj.seedId + 555);
+
+    proj.bars.forEach((bar, barIdx) => {
+      const bOff = barIdx * proj.meter;
+      const isLastBar = (barIdx === totalBars - 1);
+      const activeChordDeg = (isLastBar && proj.deceptive && proj.mode !== 'major') ? 5 :
+                             (isLastBar && proj.deceptive && proj.mode === 'major') ? 5 : bar.chordDeg;
+      const add7 = (bar.chordDeg === 4 || (isLastBar && proj.deceptive));
+      const ch = chordInfo(activeChordDeg, add7);
+      const isDominant = (bar.chordDeg === 4);
+
+      // Phrase dynamic curve
+      const arch = 0.72 + 0.28 * Math.sin((barIdx / Math.max(1, totalBars - 1)) * Math.PI);
+      const baseVel = (forExport && !document.getElementById('optDynamics').checked) ? 0.78 : arch;
+
+      // 1. Melody (+ optional Appoggiaturas & Harmonic Minor Leading Tone)
+      bar.notes.forEach((n, idx) => {
+        const forceG = isDominant && (proj.mode === 'minor' || proj.mode === 'harmMinor');
+        const midi = degToMidi(n.deg, forceG);
+        const absB = bOff + n.b;
+        const doOrn = proj.suspensions && idx === 0 && n.d >= 1.0 && barIdx > 0 && !isLastBar && (ornRng() * 100 < proj.ornProb);
+
+        if (doOrn) {
+          const sighMidi = degToMidi(n.deg + 1, forceG);
+          const sighDur = 0.5;
+          rh.push({ m: sighMidi, b: absB, d: sighDur, vel: Math.min(1, baseVel * 0.96), role: 'susp' });
+          rh.push({ m: midi, b: absB + sighDur, d: Math.max(0.25, n.d - sighDur), vel: baseVel * 0.80, role: 'mel' });
+        } else {
+          const isLead = forceG && (((n.deg % 7) + 7) % 7 === 6);
+          rh.push({ m: midi, b: absB, d: n.d, vel: baseVel * (idx === 0 ? 1.0 : 0.88), role: isLead ? 'susp' : 'mel' });
+        }
+      });
+
+      // 2. Left-Hand Accompaniment
+      if (proj.lhStyle !== 'none') {
+        const cM = ch.midis; // 3 or 4 midis rooted in bass range
+        const r = cM[0], f = cM[2], t = cM[1], hi = cM[0] + 12;
+        if (proj.lhStyle === 'block') {
+          cM.slice(0, 3).forEach(m => lh.push({ m, b: bOff, d: proj.meter, vel: baseVel * 0.52, role: 'chd' }));
+        } else if (proj.lhStyle === 'alberti') {
+          const pat = proj.meter === 4 ? [r, f, t, f, r, f, t, f] : [r, f, t, f, t, f];
+          const step = proj.meter / pat.length;
+          pat.forEach((m, i) => lh.push({ m, b: bOff + i * step, d: step * 1.1, vel: baseVel * (i===0?0.6:0.42), role:'chd' }));
+        } else if (proj.lhStyle === 'arpeggio') {
+          const pat = proj.meter === 4 ? [r, f, hi, t + 12, f + 12, t + 12, hi, f] : [r, f, hi, t + 12, hi, f];
+          const step = proj.meter / pat.length;
+          pat.forEach((m, i) => {
+            const clamped = Math.min(68, m);
+            lh.push({ m: clamped, b: bOff + i * step, d: step * 1.25, vel: baseVel * (i===0?0.62:0.44), role:'chd' });
+          });
+        } else if (proj.lhStyle === 'waltz') {
+          lh.push({ m: r, b: bOff, d: 1, vel: baseVel * 0.65, role: 'chd' });
+          for (let beat = 1; beat < proj.meter; beat++) {
+            lh.push({ m: t + (t < 52 ? 12 : 0), b: bOff + beat, d: 0.75, vel: baseVel * 0.42, role: 'chd' });
+            lh.push({ m: f + (f < 52 ? 12 : 0), b: bOff + beat, d: 0.75, vel: baseVel * 0.42, role: 'chd' });
+          }
+        }
+      }
+
+      // 3. Contrary-Motion Counterpoint Inner Voice
+      if (proj.counterpoint) {
+        const firstDeg = bar.notes[0]?.deg ?? 0;
+        const lastDeg = bar.notes[bar.notes.length - 1]?.deg ?? 0;
+        const melUp = lastDeg >= firstDeg;
+        const midPool = [ch.midis[1] + 12, ch.midis[2] + 12, ch.midis[0] + 12].map(m => m > 67 ? m - 12 : m);
+        const startM = melUp ? midPool[1] : midPool[0];
+        const endM = melUp ? Math.max(48, startM - 2) : Math.min(66, startM + 2);
+        const half = proj.meter / 2;
+        lh.push({ m: startM, b: bOff, d: half, vel: baseVel * 0.48, role: 'ctr' });
+        lh.push({ m: endM, b: bOff + half, d: half, vel: baseVel * 0.46, role: 'ctr' });
+      }
+    });
+
+    return { rh, lh, totalBeats: totalBars * proj.meter };
+  }
+
+  function beatToSec(b, totalBeats) {
+    const base = 60 / proj.bpm;
+    if (!proj.concertFeel) return b * base;
+    let t = b * base;
+    // Gentle phrasing breath near midpoint and grand ritardando at end!
+    const mid = totalBeats * 0.5;
+    if (b > mid - 1) t += Math.min(1, (b - (mid - 1)) / 2) * 0.14;
+    if (b > totalBeats - 5) {
+      t += Math.pow((b - (totalBeats - 5)) / 5, 1.55) * 0.9;
+    }
+    return t;
+  }
+
+  // ==================== PLAYBACK ====================
+  function stopPlayback() {
+    isPlaying = false; playBeatNow = -1;
+    if (rafId) cancelAnimationFrame(rafId);
+    timers.forEach(t => clearTimeout(t)); timers = [];
+    activeNodes.forEach(n => { try { n.stop(); } catch (_) {} }); activeNodes = [];
+    document.querySelectorAll('.bar-card').forEach(c => c.classList.remove('playing'));
+    document.getElementById('playFullBtn').textContent = '▶ Play Piece';
+    renderStage();
+  }
+
+  function playEvents(events, totalBeats, useRubato = true) {
+    stopPlayback();
+    const c = ensureAudio();
+    playScoreEvents = events;
+    isPlaying = true;
+    playStartTime = c.currentTime + 0.06;
+    document.getElementById('playFullBtn').textContent = 'Playing...';
+
+    const cols = { mel:'#e09f1f', susp:'#b91c3c', chd:'#1d5bbf', ctr:'#137a56' };
+    const tFn = (b) => useRubato ? beatToSec(b, totalBeats) : b * (60 / proj.bpm);
+
+    events.forEach(ev => {
+      const s = tFn(ev.b), e = tFn(ev.b + ev.d);
+      const absS = playStartTime + s;
+      const dur = Math.max(0.14, e - s);
+      playPiano(ev.m, absS, dur, ev.vel, useRubato && proj.concertFeel);
+      const dMs = Math.max(0, (absS - c.currentTime) * 1000);
+      timers.push(setTimeout(() => {
+        if (!isPlaying) return;
+        flashKey(ev.m, ev.role, Math.min(420, dur * 820));
+        if (ev.role !== 'chd') spawnRipple(ev.m, cols[ev.role]);
+      }, dMs));
+    });
+
+    const numBars = Math.ceil(totalBeats / proj.meter);
+    for (let bi = 0; bi < numBars; bi++) {
+      timers.push(setTimeout(() => {
+        if (!isPlaying) return;
+        document.querySelectorAll('.bar-card').forEach(el => el.classList.remove('playing'));
+        const card = document.querySelector(`.bar-card[data-bar="${bi}"]`);
+        if (card) card.classList.add('playing');
+      }, Math.max(0, (playStartTime + tFn(bi * proj.meter) - c.currentTime) * 1000)));
+    }
+
+    timers.push(setTimeout(() => { if (isPlaying) stopPlayback(); }, (playStartTime + tFn(totalBeats + 1) - c.currentTime) * 1000));
+
+    function loop() {
+      if (!isPlaying) return;
+      const el = c.currentTime - playStartTime;
+      let approx = 0;
+      for (let b = 0; b <= totalBeats + 0.5; b += 0.15) {
+        if (tFn(b) <= el) approx = b; else break;
+      }
+      playBeatNow = approx;
+      renderStage();
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function refreshStageScorePreview() {
+    const sc = compileFullScore(false);
+    playScoreEvents = sc.rh.concat(sc.lh);
+    renderStage();
+    updateStats();
+  }
+
+  // ==================== BINARY TYPE-1 MULTI-TRACK MIDI EXPORTER ====================
+  function writeVLQ(n) {
+    let v = Math.max(0, Math.round(n));
+    const bytes = [v & 0x7F];
+    v >>= 7;
+    while (v > 0) { bytes.unshift((v & 0x7F) | 0x80); v >>= 7; }
+    return bytes;
+  }
+
+  function strBytes(s) { return Array.from(s, ch => ch.charCodeAt(0) & 0x7F); }
+
+  function u16(n) { return [(n >> 8) & 0xFF, n & 0xFF]; }
+  function u32(n) { return [(n >>> 24) & 0xFF, (n >>> 16) & 0xFF, (n >>> 8) & 0xFF, n & 0xFF]; }
+
+  function buildTrackChunk(events) {
+    // Sort: earlier tick first, then Note Off (order 0) before Note On (order 1)
+    events.sort((a, b) => a.tick - b.tick || a.order - b.order);
+    const body = [];
+    let lastTick = 0;
+    events.forEach(ev => {
+      const delta = Math.max(0, ev.tick - lastTick);
+      body.push(...writeVLQ(delta), ...ev.data);
+      lastTick = ev.tick;
+    });
+    // End of track
+    body.push(0x00, 0xFF, 0x2F, 0x00);
+    return [...strBytes('MTrk'), ...u32(body.length), ...body];
+  }
+
+  function cleanNoteEvents(rawNotes, channel, trackName, quantizeOn, TPQ) {
+    const qStep = TPQ / 4; // clean 16th-note grid (120 ticks)
+    const snap = (tick) => quantizeOn ? Math.round(tick / qStep) * qStep : Math.round(tick);
+
+    const parsed = rawNotes.map(n => {
+      const st = Math.max(0, snap(n.b * TPQ));
+      const du = Math.max(qStep, snap(n.d * TPQ));
+      return { pitch: Math.max(0, Math.min(127, Math.round(n.m))), start: st, end: st + du, vel: Math.max(20, Math.min(120, Math.round(n.vel * 105))) };
+    });
+
+    // Prevent same-pitch overlaps for spotless MuseScore notation
+    parsed.sort((a, b) => a.start - b.start);
+    const lastByPitch = {};
+    parsed.forEach(n => {
+      const prev = lastByPitch[n.pitch];
+      if (prev && prev.end > n.start) {
+        prev.end = Math.max(prev.start + 30, n.start);
+      }
+      lastByPitch[n.pitch] = n;
+    });
+
+    const nameB = strBytes(trackName);
+    const evs = [
+      { tick: 0, order: 0, data: [0xFF, 0x03, nameB.length, ...nameB] },
+      { tick: 0, order: 0, data: [0xC0 | channel, 0x00] } // Acoustic Grand Piano
+    ];
+    parsed.forEach(n => {
+      evs.push({ tick: n.start, order: 2, data: [0x90 | channel, n.pitch, n.vel] });
+      evs.push({ tick: n.end, order: 1, data: [0x80 | channel, n.pitch, 0x00] });
+    });
+    return buildTrackChunk(evs);
+  }
+
+  function downloadMidi() {
+    const TPQ = 480;
+    const quantizeOn = document.getElementById('optQuantize').checked;
+    const includeLH = document.getElementById('optIncludeLH').checked;
+    const score = compileFullScore(true);
+
+    // Track 0: Conductor (Tempo + Time Signature + Key Signature)
+    const usPerQuarter = Math.round(60000000 / proj.bpm);
+    const ks = keySigInfo();
+    const sfByte = ks.sf < 0 ? ks.sf + 256 : ks.sf;
+    const tName = strBytes('Piano Composition');
+    const metaEvs = [
+      { tick: 0, order: 0, data: [0xFF, 0x03, tName.length, ...tName] },
+      { tick: 0, order: 0, data: [0xFF, 0x51, 0x03, (usPerQuarter >> 16) & 0xFF, (usPerQuarter >> 8) & 0xFF, usPerQuarter & 0xFF] },
+      { tick: 0, order: 0, data: [0xFF, 0x58, 0x04, proj.meter, 0x02, 24, 8] }, // 4/4 or 3/4
+      { tick: 0, order: 0, data: [0xFF, 0x59, 0x02, sfByte, ks.mi] }
+    ];
+
+    const tracks = [
+      buildTrackChunk(metaEvs),
+      cleanNoteEvents(score.rh, 0, 'Piano Right Hand', quantizeOn, TPQ)
+    ];
+    if (includeLH && score.lh.length > 0) {
+      tracks.push(cleanNoteEvents(score.lh, 1, 'Piano Left Hand', quantizeOn, TPQ));
+    }
+
+    const header = [...strBytes('MThd'), ...u32(6), ...u16(1), ...u16(tracks.length), ...u16(TPQ)];
+    const bytes = new Uint8Array([].concat(header, ...tracks));
+    const blob = new Blob([bytes], { type: 'audio/midi' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (document.getElementById('expFilename').value || 'piano-composition').replace(/[^a-zA-Z0-9_-]/g, '_');
+    a.href = url; a.download = safeName + '.mid';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById('exportMsg').textContent = `✓ Exported ${safeName}.mid (${tracks.length - 1} staff track(s), ${ks.name}, ${proj.meter}/4)`;
+  }
+
+  // ==================== UI RENDERERS ====================
+  function updateContextReadout() {
+    const ks = keySigInfo();
+    document.getElementById('stageReadout').textContent =
+      `${SHARP_NAMES[proj.rootPC]} ${modeInfo().name} · ${proj.meter}/4 · ${proj.bpm} BPM · ${proj.bars.length} Bars`;
+    updateStats();
+  }
+
+  function updateStats() {
+    const sc = compileFullScore(true);
+    const ks = keySigInfo();
+    document.getElementById('expKeyStat').textContent = `${ks.name} · ${proj.meter}/4`;
+    document.getElementById('expLenStat').textContent = `${proj.bars.length} Bars · ${proj.bpm}`;
+    document.getElementById('expRhStat').textContent = sc.rh.length;
+    document.getElementById('expLhStat').textContent = document.getElementById('optIncludeLH').checked ? sc.lh.length : 0;
+  }
+
+  function renderSeedSlots() {
+    const cont = document.getElementById('seedSlotsContainer');
+    cont.innerHTML = '';
+    proj.seedNotes.forEach((s, idx) => {
+      const m = degToMidi(s.deg);
+      const box = document.createElement('div');
+      box.className = 'slot-box' + (s.locked ? ' locked' : '');
+      let opts = '';
+      for (let d = -2; d <= 9; d++) {
+        opts += `<option value="${d}" ${d === s.deg ? 'selected' : ''}>${pitchLabel(degToMidi(d))} (deg ${(d%7+7)%7 + 1})</option>`;
+      }
+      box.innerHTML = `
+        <div class="slot-top">
+          <span>Seed Note #${idx + 1}</span>
+          <button class="btn sm lock-seed" data-idx="${idx}">${s.locked ? '🔒 Locked' : '🔓 Unlocked'}</button>
+        </div>
+        <select class="seed-deg-sel" data-idx="${idx}">${opts}</select>
+        <div class="btn-row">
+          <button class="btn sm play-one-seed" data-idx="${idx}">▶ ${pitchLabel(m)}</button>
+          ${proj.seedNotes.length > 1 ? `<button class="btn sm del-seed" data-idx="${idx}">Remove</button>` : ''}
+        </div>
+      `;
+      cont.appendChild(box);
+    });
+
+    if (proj.seedNotes.length < 3) {
+      const addBox = document.createElement('div');
+      addBox.className = 'slot-box';
+      addBox.style.cssText = 'place-items:center; border-style:dashed; cursor:pointer;';
+      addBox.innerHTML = `<button class="btn sm" id="addSeedBtn">+ Add Seed Note</button>`;
+      cont.appendChild(addBox);
+      addBox.querySelector('#addSeedBtn').addEventListener('click', () => {
+        proj.seedNotes.push({ deg: (proj.seedNotes[proj.seedNotes.length-1]?.deg ?? 0) + 1, b: proj.seedNotes.length, d: 1, locked: false });
+        renderSeedSlots();
+      });
+    }
+
+    cont.querySelectorAll('.lock-seed').forEach(b => b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.idx); proj.seedNotes[i].locked = !proj.seedNotes[i].locked; renderSeedSlots();
+    }));
+    cont.querySelectorAll('.seed-deg-sel').forEach(sel => sel.addEventListener('change', () => {
+      const i = parseInt(sel.dataset.idx); proj.seedNotes[i].deg = parseInt(sel.value);
+      playPiano(degToMidi(proj.seedNotes[i].deg), 0, 0.7, 0.75, proj.concertFeel);
+      renderSeedSlots();
+    }));
+    cont.querySelectorAll('.play-one-seed').forEach(b => b.addEventListener('click', () => {
+      const m = degToMidi(proj.seedNotes[parseInt(b.dataset.idx)].deg);
+      playPiano(m, 0, 0.8, 0.78, proj.concertFeel); flashKey(m, 'mel', 300); spawnRipple(m, '#e09f1f');
+    }));
+    cont.querySelectorAll('.del-seed').forEach(b => b.addEventListener('click', () => {
+      proj.seedNotes.splice(parseInt(b.dataset.idx), 1); renderSeedSlots();
+    }));
+  }
+
+  function renderMiniSvg(notes, w, h, color) {
+    const pts = notes.map(n => {
+      const x = 10 + ((n.b + n.d * 0.3) / proj.meter) * (w - 20);
+      const y = h - 12 - ((n.deg + 2) / 11) * (h - 24);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const circles = notes.map(n => {
+      const x = 10 + ((n.b + n.d * 0.3) / proj.meter) * (w - 20);
+      const y = h - 12 - ((n.deg + 2) / 11) * (h - 24);
+      return `<circle cx="${x}" cy="${y}" r="3.5" fill="${color}"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block; background:#fff; border:1px solid #e7e0d2; border-radius:6px;">
+      <polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" opacity="0.75"/>${circles}</svg>`;
+  }
+
+  function renderCandidates() {
+    const grid = document.getElementById('candidatesGrid');
+    grid.innerHTML = '';
+    proj.candidates.forEach((cand, idx) => {
+      const card = document.createElement('div');
+      card.className = 'cand-card' + (idx === proj.selectedCandIdx ? ' selected' : '');
+      card.innerHTML = `
+        <div class="cand-title">
+          <span>Candidate #${idx + 1}</span>
+          <button class="btn sm play-cand" data-idx="${idx}" style="padding:2px 7px;">▶</button>
+        </div>
+        ${renderMiniSvg(cand, 180, 56, idx === proj.selectedCandIdx ? '#b87d14' : '#1d5bbf')}
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.classList.contains('play-cand')) return;
+        proj.selectedCandIdx = idx;
+        proj.motif = JSON.parse(JSON.stringify(cand));
+        renderCandidates(); renderMotifEditor();
+        playMotifPreview(proj.motif);
+      });
+      card.querySelector('.play-cand').addEventListener('click', (e) => {
+        e.stopPropagation();
+        playMotifPreview(cand);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function playMotifPreview(notes) {
+    const evs = notes.map(n => ({ m: degToMidi(n.deg), b: n.b, d: n.d, vel: 0.78, role: 'mel' }));
+    playEvents(evs, proj.meter, false);
+  }
+
+  function renderMotifEditor() {
+    const chips = document.getElementById('motifNoteChips');
+    chips.innerHTML = '';
+    proj.motif.forEach((n, idx) => {
+      const el = document.createElement('span');
+      el.className = 'note-table-pill' + (n.locked ? ' locked' : '');
+      el.innerHTML = `#${idx+1} <strong>${pitchLabel(degToMidi(n.deg))}</strong> (${n.d}b)
+        <button class="btn sm toggle-mnote-lock" data-idx="${idx}" style="padding:1px 5px; font-size:10px;">${n.locked ? '🔒' : '🔓'}</button>`;
+      chips.appendChild(el);
+    });
+    chips.querySelectorAll('.toggle-mnote-lock').forEach(b => b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.idx); proj.motif[i].locked = !proj.motif[i].locked; renderMotifEditor();
+    }));
+
+    // Interactive SVG piano roll for Motif A
+    drawInteractiveBarSvg('motifEditSvg', proj.motif, true, () => {
+      renderMotifEditor();
+    });
+  }
+
+  function drawInteractiveBarSvg(svgId, notesArr, showLocks, onChange) {
+    const svg = document.getElementById(svgId);
+    const W = svg.viewBox.baseVal.width || 640, H = svg.viewBox.baseVal.height || 120;
+    const padL = 42, padT = 8, gW = W - padL - 12, gH = H - 16;
+    const minD = -2, maxD = 9, rows = maxD - minD + 1;
+    const rH = gH / rows;
+
+    let html = '';
+    for (let r = 0; r < rows; r++) {
+      const deg = maxD - r, y = padT + r * rH;
+      const isRoot = (deg === 0 || deg === 7);
+      html += `<line x1="${padL}" y1="${y + rH/2}" x2="${padL + gW}" y2="${y + rH/2}" stroke="${isRoot ? '#e5d3ab' : '#f1ece2'}"/>`;
+      if (isRoot || r % 2 === 0) {
+        html += `<text x="6" y="${y + rH*0.72}" fill="${isRoot ? '#b87d14' : '#7a808d'}" font-size="9" font-family="monospace">${pitchLabel(degToMidi(deg))}</text>`;
+      }
+      notesArr.forEach((n, col) => {
+        const x = padL + (n.b / proj.meter) * gW;
+        const cw = Math.max(12, (n.d / proj.meter) * gW - 3);
+        const active = n.deg === deg;
+        const fill = active ? (showLocks && n.locked ? '#b45309' : '#e09f1f') : 'transparent';
+        html += `<rect class="piano-cell" data-col="${col}" data-deg="${deg}" x="${x+1}" y="${y+1}" width="${cw}" height="${rH-2}" rx="3"
+          fill="${fill}" stroke="${active ? '#8a5600' : 'rgba(210,200,185,0.28)'}" stroke-width="${active ? 1.2 : 0.6}"/>`;
+      });
+    }
+    svg.innerHTML = html;
+    svg.querySelectorAll('.piano-cell').forEach(cell => {
+      cell.addEventListener('click', () => {
+        const col = parseInt(cell.dataset.col), deg = parseInt(cell.dataset.deg);
+        notesArr[col].deg = deg;
+        const m = degToMidi(deg);
+        playPiano(m, 0, 0.55, 0.78, proj.concertFeel);
+        flashKey(m, 'mel', 250); spawnRipple(m, '#e09f1f');
+        onChange();
+      });
+    });
+  }
+
+  function renderStage3() {
+    const grid = document.getElementById('barsGrid');
+    grid.innerHTML = '';
+    const trOpts = (sel) => TRANSFORMS.map(t => `<option value="${t.id}" ${t.id===sel?'selected':''}>${t.label}</option>`).join('');
+    const roms = mRoman();
+    const chOpts = (sel) => roms.map((r, d) => `<option value="${d}" ${d===sel?'selected':''}>${r} (${chordInfo(d, d===4).name})</option>`).join('');
+
+    proj.bars.forEach((bar, i) => {
+      const card = document.createElement('div');
+      card.className = 'bar-card' + (i === proj.selectedBarIdx ? ' editing' : '') + (bar.locked ? ' locked' : '');
+      card.dataset.bar = i;
+      card.innerHTML = `
+        <div class="bar-top">
+          <span>Bar ${i+1} <span class="bar-role">· ${bar.role}</span></span>
+          <div class="btn-row" style="gap:3px;">
+            <button class="btn sm play-b" data-i="${i}" style="padding:1px 5px; font-size:10px;">▶</button>
+            <button class="btn sm lock-b" data-i="${i}" style="padding:1px 5px; font-size:10px;">${bar.locked ? '🔒' : '🔓'}</button>
+          </div>
+        </div>
+        ${renderMiniSvg(bar.notes, 180, 42, bar.locked ? '#b45309' : '#1d5bbf')}
+        <div class="bar-controls">
+          <select class="ch-sel" data-i="${i}">${chOpts(bar.chordDeg)}</select>
+          <select class="tr-sel" data-i="${i}">${trOpts(bar.transform)}</select>
+        </div>
+      `;
+      card.addEventListener('click', (e) => {
+        if (['SELECT','BUTTON','OPTION'].includes(e.target.tagName)) return;
+        proj.selectedBarIdx = i; renderStage3();
+      });
+      card.querySelector('.play-b').addEventListener('click', () => {
+        const ch = chordInfo(bar.chordDeg, bar.chordDeg === 4);
+        const evs = bar.notes.map(n => ({ m: degToMidi(n.deg, bar.chordDeg===4), b: n.b, d: n.d, vel:0.8, role:'mel' }));
+        ch.midis.slice(0,3).forEach(m => evs.push({ m, b:0, d:proj.meter, vel:0.45, role:'chd' }));
+        playEvents(evs, proj.meter, false);
+      });
+      card.querySelector('.lock-b').addEventListener('click', () => {
+        bar.locked = !bar.locked; renderStage3();
+      });
+      card.querySelector('.ch-sel').addEventListener('change', (e) => {
+        bar.chordDeg = parseInt(e.target.value);
+        if (!bar.locked) bar.notes = applyTransform(proj.motif, bar.transform, bar.chordDeg, makeRng(proj.seedId + i*13), proj.mutation/100);
+        renderStage3(); refreshStageScorePreview();
+      });
+      card.querySelector('.tr-sel').addEventListener('change', (e) => {
+        bar.transform = e.target.value;
+        bar.locked = false;
+        bar.notes = applyTransform(proj.motif, bar.transform, bar.chordDeg, makeRng(proj.seedId + i*13), proj.mutation/100);
+        renderStage3(); refreshStageScorePreview();
+      });
+      grid.appendChild(card);
+    });
+
+    const cur = proj.bars[proj.selectedBarIdx];
+    if (cur) {
+      document.getElementById('selectedBarTitle').textContent =
+        `Editing Bar ${proj.selectedBarIdx + 1} (${chordInfo(cur.chordDeg, cur.chordDeg===4).name} · ${cur.transform}) — Click cells to change notes`;
+      document.getElementById('toggleLockBarBtn').textContent = cur.locked ? '🔒 Unlock Bar' : '🔓 Lock Bar';
+      drawInteractiveBarSvg('barEditorSvg', cur.notes, false, () => {
+        cur.locked = true; // editing manually auto-locks the bar so regenerate won't overwrite your edit!
+        renderStage3(); refreshStageScorePreview();
+      });
+    }
+  }
+
+  function syncStage4UI() {
+    document.querySelectorAll('.lh-btn').forEach(b => b.classList.toggle('active-chip', b.dataset.lh === proj.lhStyle));
+    const map = [
+      ['togCounter', 'counterpoint'], ['togSusp', 'suspensions'],
+      ['togFeel', 'concertFeel'], ['togDecep', 'deceptive']
+    ];
+    map.forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      el.classList.toggle('on', proj[key]);
+      el.querySelector('.switch-pill').textContent = proj[key] ? 'ON' : 'OFF';
+    });
+    document.getElementById('ornSlider').value = proj.ornProb;
+    document.getElementById('lblOrn').textContent = proj.ornProb + '%';
+  }
+
+  // ==================== STAGE NAVIGATION ====================
+  function goToStage(num) {
+    activeStageNum = num;
+    document.querySelectorAll('.step-tab').forEach(t => t.classList.toggle('active', parseInt(t.dataset.stage) === num));
+    document.querySelectorAll('.stage-panel').forEach(p => p.classList.toggle('active', p.id === 'stage' + num));
+    if (num === 2) { renderCandidates(); renderMotifEditor(); }
+    if (num === 3) { if (!proj.bars.length) buildAllBars(false); renderStage3(); }
+    if (num === 4) { syncStage4UI(); }
+    if (num === 5) { updateStats(); }
+    refreshStageScorePreview();
+  }
+
+  document.querySelectorAll('.step-tab').forEach(t => t.addEventListener('click', () => goToStage(parseInt(t.dataset.stage))));
+  document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => goToStage(parseInt(b.dataset.goto))));
+
+  // ==================== EVENT WIRING ====================
+  document.getElementById('playFullBtn').addEventListener('click', () => {
+    const sc = compileFullScore(false);
+    playEvents(sc.rh.concat(sc.lh), sc.totalBeats, proj.concertFeel);
+  });
+  document.getElementById('playStage4Btn').addEventListener('click', () => {
+    const sc = compileFullScore(false);
+    playEvents(sc.rh.concat(sc.lh), sc.totalBeats, proj.concertFeel);
+  });
+  document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+  document.getElementById('quickExportBtn').addEventListener('click', downloadMidi);
+  document.getElementById('downloadMidiBtn').addEventListener('click', downloadMidi);
+
+  // Mood Presets
+  const MOODS = {
+    melancholic: { root:9, mode:'harmMinor', meter:4, bpm:92,  lh:'arpeggio', creat:35, mut:25, orn:60 },
+    heroic:      { root:2, mode:'minor',     meter:4, bpm:120, lh:'block',    creat:50, mut:30, orn:30 },
+    dreamy:      { root:5, mode:'lydian',    meter:3, bpm:88,  lh:'waltz',    creat:40, mut:20, orn:50 },
+    baroque:     { root:0, mode:'major',     meter:4, bpm:114, lh:'alberti',  creat:25, mut:15, orn:45 }
+  };
+  document.querySelectorAll('.mood-btn').forEach(b => b.addEventListener('click', () => {
+    const m = MOODS[b.dataset.mood];
+    proj.rootPC = m.root; proj.mode = m.mode; proj.meter = m.meter; proj.bpm = m.bpm;
+    proj.lhStyle = m.lh; proj.creativity = m.creat; proj.mutation = m.mut; proj.ornProb = m.orn;
+    document.getElementById('ctxRoot').value = m.root;
+    document.getElementById('ctxMode').value = m.mode;
+    document.getElementById('ctxMeter').value = m.meter;
+    document.getElementById('ctxBpm').value = m.bpm;
+    document.getElementById('creativitySlider').value = m.creat;
+    document.getElementById('lblCreat').textContent = m.creat + '%';
+    document.getElementById('mutationSlider').value = m.mut;
+    document.getElementById('lblMut').textContent = m.mut + '%';
+    regenerateCandidates();
+    buildAllBars(false);
+    renderSeedSlots(); renderStage3(); syncStage4UI(); updateContextReadout(); refreshStageScorePreview();
+  }));
+
+  ['ctxRoot','ctxMode','ctxMeter','ctxBpm','ctxSeed'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      proj.rootPC = parseInt(document.getElementById('ctxRoot').value);
+      proj.mode = document.getElementById('ctxMode').value;
+      proj.meter = parseInt(document.getElementById('ctxMeter').value);
+      proj.bpm = Math.max(54, Math.min(176, parseInt(document.getElementById('ctxBpm').value) || 104));
+      proj.seedId = parseInt(document.getElementById('ctxSeed').value) || 1;
+      renderSeedSlots();
+      regenerateCandidates();
+      buildAllBars(true);
+      renderStage3(); updateContextReadout(); refreshStageScorePreview();
+    });
+  });
+
+  document.getElementById('diceSeedBtn').addEventListener('click', () => {
+    proj.seedId = Math.floor(Math.random() * 99999);
+    document.getElementById('ctxSeed').value = proj.seedId;
+    regenerateCandidates();
+    buildAllBars(true);
+    renderStage3(); refreshStageScorePreview();
+  });
+
+  // Stage 1 buttons
+  document.getElementById('seedPlayBtn').addEventListener('click', () => {
+    const evs = proj.seedNotes.map((s, i) => ({ m: degToMidi(s.deg), b: i * 0.75, d: 0.7, vel: 0.8, role: 'mel' }));
+    playEvents(evs, proj.seedNotes.length * 0.8, false);
+  });
+  document.getElementById('seedRandBtn').addEventListener('click', () => {
+    const rng = makeRng(Math.floor(Math.random() * 99999));
+    proj.seedNotes.forEach((s, i) => {
+      if (!s.locked) s.deg = [0, 2, 4, 5, 7][Math.floor(rng() * 5)];
+    });
+    renderSeedSlots();
+  });
+  document.getElementById('toStage2Btn').addEventListener('click', () => {
+    regenerateCandidates(); goToStage(2);
+  });
+
+  // Stage 2 buttons
+  document.getElementById('motifRhythmMold').addEventListener('change', (e) => { proj.rhythmMold = e.target.value; regenerateCandidates(); });
+  document.getElementById('motifNoteCount').addEventListener('change', (e) => { proj.motifCount = parseInt(e.target.value); regenerateCandidates(); });
+  document.getElementById('creativitySlider').addEventListener('input', (e) => {
+    proj.creativity = parseInt(e.target.value);
+    document.getElementById('lblCreat').textContent = proj.creativity + '%';
+  });
+  document.getElementById('genCandidatesBtn').addEventListener('click', () => {
+    proj.seedId = Math.floor(Math.random() * 99999);
+    document.getElementById('ctxSeed').value = proj.seedId;
+    regenerateCandidates();
+  });
+  document.getElementById('playMotifBtn').addEventListener('click', () => playMotifPreview(proj.motif));
+  document.getElementById('rerollMotifUnlockedBtn').addEventListener('click', () => {
+    const rng = makeRng(Math.floor(Math.random() * 99999));
+    proj.motif.forEach((n, i) => {
+      if (!n.locked) {
+        const prev = i > 0 ? proj.motif[i-1].deg : 2;
+        n.deg = Math.max(-1, Math.min(8, prev + (rng()<0.5?1:-1) * (rng()<0.7?1:2)));
+      }
+    });
+    renderMotifEditor(); playMotifPreview(proj.motif);
+  });
+  document.getElementById('toStage3Btn').addEventListener('click', () => {
+    buildAllBars(false); goToStage(3);
+  });
+
+  // Stage 3 buttons
+  document.getElementById('formSelect').addEventListener('change', (e) => {
+    proj.form = e.target.value; proj.bars = []; buildAllBars(false); renderStage3(); updateContextReadout(); refreshStageScorePreview();
+  });
+  document.getElementById('harmSnapChk').addEventListener('change', (e) => {
+    proj.harmSnap = e.target.checked; buildAllBars(true); renderStage3(); refreshStageScorePreview();
+  });
+  document.getElementById('mutationSlider').addEventListener('input', (e) => {
+    proj.mutation = parseInt(e.target.value);
+    document.getElementById('lblMut').textContent = proj.mutation + '%';
+  });
+  document.getElementById('regenBarsBtn').addEventListener('click', () => {
+    proj.seedId = Math.floor(Math.random() * 99999);
+    document.getElementById('ctxSeed').value = proj.seedId;
+    buildAllBars(true); renderStage3(); refreshStageScorePreview();
+  });
+  document.getElementById('playMelOnlyBtn').addEventListener('click', () => {
+    const sc = compileFullScore(false);
+    playEvents(sc.rh, sc.totalBeats, false);
+  });
+  document.getElementById('playSelectedBarBtn').addEventListener('click', () => {
+    const b = proj.bars[proj.selectedBarIdx]; if (!b) return;
+    const ch = chordInfo(b.chordDeg, b.chordDeg === 4);
+    const evs = b.notes.map(n => ({ m: degToMidi(n.deg, b.chordDeg===4), b: n.b, d: n.d, vel:0.8, role:'mel' }));
+    ch.midis.slice(0,3).forEach(m => evs.push({ m, b:0, d:proj.meter, vel:0.45, role:'chd' }));
+    playEvents(evs, proj.meter, false);
+  });
+  document.getElementById('rerollSelectedBarBtn').addEventListener('click', () => rerollSingleBar(proj.selectedBarIdx));
+  document.getElementById('toggleLockBarBtn').addEventListener('click', () => {
+    const b = proj.bars[proj.selectedBarIdx]; if (!b) return;
+    b.locked = !b.locked; renderStage3();
+  });
+
+  // Stage 4 buttons
+  document.querySelectorAll('.lh-btn').forEach(b => b.addEventListener('click', () => {
+    proj.lhStyle = b.dataset.lh; syncStage4UI(); refreshStageScorePreview();
+  }));
+  [['togCounter','counterpoint'],['togSusp','suspensions'],['togFeel','concertFeel'],['togDecep','deceptive']].forEach(([id,k]) => {
+    document.getElementById(id).addEventListener('click', () => {
+      proj[k] = !proj[k]; syncStage4UI(); refreshStageScorePreview();
+    });
+  });
+  document.getElementById('ornSlider').addEventListener('input', (e) => {
+    proj.ornProb = parseInt(e.target.value);
+    document.getElementById('lblOrn').textContent = proj.ornProb + '%';
+    refreshStageScorePreview();
+  });
+
+  // Stage 5 Save/Load JSON
+  document.getElementById('optIncludeLH').addEventListener('change', updateStats);
+  document.getElementById('saveJsonBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(proj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = (document.getElementById('expFilename').value || 'piano-project') + '.json';
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById('exportMsg').textContent = '✓ Saved project JSON';
+  });
+  document.getElementById('loadJsonInput').addEventListener('change', (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        Object.assign(proj, data);
+        document.getElementById('ctxRoot').value = proj.rootPC;
+        document.getElementById('ctxMode').value = proj.mode;
+        document.getElementById('ctxMeter').value = proj.meter;
+        document.getElementById('ctxBpm').value = proj.bpm;
+        document.getElementById('ctxSeed').value = proj.seedId;
+        document.getElementById('formSelect').value = proj.form;
+        renderSeedSlots(); renderCandidates(); renderMotifEditor(); renderStage3(); syncStage4UI(); updateContextReadout(); refreshStageScorePreview();
+        document.getElementById('exportMsg').textContent = '✓ Project loaded!';
+      } catch (err) {
+        document.getElementById('exportMsg').textContent = 'Invalid JSON file.';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // ==================== INIT ====================
+  buildKeyboard();
+  resizeCanvas();
+  renderSeedSlots();
+  regenerateCandidates();
+  buildAllBars(false);
+  renderStage3();
+  syncStage4UI();
+  updateContextReadout();
+  refreshStageScorePreview();
+})();
+</script>
+</body>
+</html>
